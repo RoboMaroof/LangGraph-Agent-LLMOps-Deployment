@@ -1,0 +1,203 @@
+[
+  {
+    "id": "Q01",
+    "question": "PX21 base, latest issue: how wide is the gap at the middle?",
+    "action": "retrieve",
+    "evidence": [
+      "PX21-base-C-01"
+    ]
+  },
+  {
+    "id": "Q02",
+    "question": "What clearance was specified at the outer end of RX42 sport in release A?",
+    "action": "retrieve",
+    "evidence": [
+      "RX42-sport-A-02"
+    ]
+  },
+  {
+    "id": "Q03",
+    "question": "Which resin code does the current PX21 sport part use?",
+    "action": "retrieve",
+    "evidence": [
+      "PX21-sport-C-04"
+    ]
+  },
+  {
+    "id": "Q04",
+    "question": "How many clips held the RX42 base trim in revision B?",
+    "action": "retrieve",
+    "evidence": [
+      "RX42-base-B-06"
+    ]
+  },
+  {
+    "id": "Q05",
+    "question": "What was the gloss reading target for PX21 base at revision A?",
+    "action": "retrieve",
+    "evidence": [
+      "PX21-base-A-07"
+    ]
+  },
+  {
+    "id": "Q06",
+    "question": "Give the reinforcement wall thickness for RX42 sport today.",
+    "action": "retrieve",
+    "evidence": [
+      "RX42-sport-C-05"
+    ]
+  },
+  {
+    "id": "Q07",
+    "question": "Describe the colour and grain specified on the RX42 base visible face in revision C.",
+    "action": "retrieve",
+    "evidence": [
+      "RX42-base-C-03"
+    ]
+  },
+  {
+    "id": "Q08",
+    "question": "PX21 sport revision B: what tolerance goes with the centre gap?",
+    "action": "retrieve",
+    "evidence": [
+      "PX21-sport-B-01"
+    ]
+  },
+  {
+    "id": "Q09",
+    "question": "What texture is called out for the sport version of PX21 in the first release A?",
+    "action": "retrieve",
+    "evidence": [
+      "PX21-sport-A-03"
+    ]
+  },
+  {
+    "id": "Q10",
+    "question": "Give the specified polymer for RX42 base, revision B.",
+    "action": "retrieve",
+    "evidence": [
+      "RX42-base-B-04"
+    ]
+  },
+  {
+    "id": "Q11",
+    "question": "PX21 base: did the gap at the outboard end grow between B and C?",
+    "action": "retrieve",
+    "evidence": [
+      "PX21-base-B-02",
+      "PX21-base-C-02"
+    ]
+  },
+  {
+    "id": "Q12",
+    "question": "Compare the current centre clearances of the base and sport versions of RX42.",
+    "action": "retrieve",
+    "evidence": [
+      "RX42-base-C-01",
+      "RX42-sport-C-01"
+    ]
+  },
+  {
+    "id": "Q13",
+    "question": "Did the number of retainers change on PX21 sport from A to B?",
+    "action": "retrieve",
+    "evidence": [
+      "PX21-sport-A-06",
+      "PX21-sport-B-06"
+    ]
+  },
+  {
+    "id": "Q14",
+    "question": "Has the resin grade on RX42 sport changed between revisions B and C?",
+    "action": "retrieve",
+    "evidence": [
+      "RX42-sport-B-04",
+      "RX42-sport-C-04"
+    ]
+  },
+  {
+    "id": "Q15",
+    "question": "Compare centre and outboard gaps for the latest PX21 base trim.",
+    "action": "retrieve",
+    "evidence": [
+      "PX21-base-C-01",
+      "PX21-base-C-02"
+    ]
+  },
+  {
+    "id": "Q16",
+    "question": "How did the sheen target change for PX21 sport from B to C?",
+    "action": "retrieve",
+    "evidence": [
+      "PX21-sport-B-07",
+      "PX21-sport-C-07"
+    ]
+  },
+  {
+    "id": "Q17",
+    "question": "Compare current base rib thickness on PX21 versus RX42.",
+    "action": "retrieve",
+    "evidence": [
+      "PX21-base-C-05",
+      "RX42-base-C-05"
+    ]
+  },
+  {
+    "id": "Q18",
+    "question": "Which face textures were specified for RX42 sport in A and C?",
+    "action": "retrieve",
+    "evidence": [
+      "RX42-sport-A-03",
+      "RX42-sport-C-03"
+    ]
+  },
+  {
+    "id": "Q19",
+    "question": "Compare fastener counts for both current PX21 variants.",
+    "action": "retrieve",
+    "evidence": [
+      "PX21-base-C-06",
+      "PX21-sport-C-06"
+    ]
+  },
+  {
+    "id": "Q20",
+    "question": "Trace the centre gap across revisions A, B and C of RX42 base.",
+    "action": "retrieve",
+    "evidence": [
+      "RX42-base-A-01",
+      "RX42-base-B-01",
+      "RX42-base-C-01"
+    ]
+  },
+  {
+    "id": "Q21",
+    "question": "What is the part mass for the latest PX21 sport trim?",
+    "action": "abstain",
+    "evidence": []
+  },
+  {
+    "id": "Q22",
+    "question": "Which supplier makes the clips on RX42 base revision C?",
+    "action": "abstain",
+    "evidence": []
+  },
+  {
+    "id": "Q23",
+    "question": "What is the paint code for PX21 base revision A?",
+    "action": "abstain",
+    "evidence": []
+  },
+  {
+    "id": "Q24",
+    "question": "What is the recycled content of the latest RX42 sport substrate?",
+    "action": "abstain",
+    "evidence": []
+  },
+  {
+    "id": "Q25",
+    "question": "Which CAD file defines the PX21 sport revision B outline?",
+    "action": "abstain",
+    "evidence": []
+  }
+]
