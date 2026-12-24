@@ -62,10 +62,11 @@ class Assistant:
         plan = parse(question)
         evidence = []
         trace = []
+        comparison = None
 
         def finish(action, answer):
             return dict(action=action, answer=answer, intent=asdict(plan), evidence=evidence,
-                        searches=trace, elapsed_ms=round(1000 * (perf_counter()-started), 1))
+                        comparison=comparison, searches=trace, elapsed_ms=round(1000 * (perf_counter()-started), 1))
 
         if plan.field == "unknown":
             return finish("review", "Ask about one FT17 property: gap, finish or polymer grade.")
@@ -103,10 +104,19 @@ class Assistant:
         if len(facts) == 1:
             return finish("answer", lines[0])
         a, b = facts
+        comparison = dict(
+            kind="variants" if plan.variant == "both" else "revisions",
+            items=[dict(variant=s["variant"], revision=s["revision"], value=f.value,
+                        tolerance=f.tolerance, requirement_id=f.rid)
+                   for s, f in zip(evidence, facts)],
+            unit="mm" if plan.field == "gap" else None,
+            delta=None, tolerance_change=None,
+        )
         if plan.variant != "both":
             if plan.field == "gap":
                 delta = Decimal(b.value) - Decimal(a.value)
                 tol = "unchanged" if Decimal(a.tolerance) == Decimal(b.tolerance) else "changed"
+                comparison.update(delta=f"{delta:+}", tolerance_change=tol)
                 lines.append(f"Gap change {delta:+} mm. Tolerance {tol}.")
             else:
                 lines.append("Unchanged." if a.value == b.value else "Changed.")

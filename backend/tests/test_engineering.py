@@ -86,3 +86,26 @@ class LocalIntegration(TestCase):
                     response = client.post("/ask", json={"question": question})
                     self.assertEqual(response.status_code, 200)
                     self.assertIn(expected, response.json()["answer"])
+
+
+class ComparisonTests(TestCase):
+    def test_forward_api(self):
+        with TestClient(create_app(FixtureStore)) as client:
+            data = client.post("/ask", json={"question": "Compare base gap from revision A to revision B."}).json()
+            c = data["comparison"]
+            self.assertEqual(c["delta"], "+1.0")
+            self.assertEqual(c["tolerance_change"], "unchanged")
+            self.assertEqual([r["requirement_id"] for r in c["items"]],
+                             ["FT17-base-A-01", "FT17-base-B-01"])
+
+    def test_negative_delta(self):
+        data = Assistant(FixtureStore()).ask("Base gap B to A")
+        self.assertEqual(data["comparison"]["delta"], "-1.0")
+
+    def test_variant_has_no_historical_change(self):
+        data = Assistant(FixtureStore()).ask("Current sport and base gaps")
+        self.assertIsNone(data["comparison"]["delta"])
+
+    def test_missing_evidence_has_no_comparison(self):
+        data = Assistant(FixtureStore()).ask("Base polymer grade A to B")
+        self.assertIsNone(data["comparison"])
