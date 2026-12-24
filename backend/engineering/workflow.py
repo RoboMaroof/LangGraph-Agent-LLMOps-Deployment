@@ -1,4 +1,4 @@
-"""Opt-in LangGraph experiment for the existing FT17 application."""
+"""LangGraph workflow for the FT17 application."""
 from contextlib import closing
 from time import perf_counter
 from typing import TypedDict
@@ -15,6 +15,7 @@ class State(TypedDict, total=False):
     batches: list[list[dict]]
     result: dict
     steps: list[str]
+    timings: list[dict]
 
 
 class Snapshot:
@@ -37,6 +38,18 @@ def needs_search(plan):
             and plan.period != "unspecified" and len(plan.targets()) <= 2)
 
 
+def timed(fn):
+    """Keep repeated retrieval calls separate and scoped to one invocation."""
+    def run(state):
+        start = perf_counter()
+        update = fn(state)
+        ms = round(1000 * (perf_counter() - start), 4)
+        span = {"node": fn.__name__, "ms": ms}
+        update["timings"] = state.get("timings", []) + [span]
+        return update
+    return run
+
+
 def build(store):
     def interpret(s):
         return {"plan": parse(s["question"]), "batches": [], "steps": ["interpret"]}
@@ -56,7 +69,7 @@ def build(store):
 
     graph = StateGraph(State)
     for fn in (interpret, embed, retrieve, resolve):
-        graph.add_node(fn.__name__, fn)
+        graph.add_node(fn.__name__, timed(fn))
     graph.add_edge(START, "interpret")
     graph.add_conditional_edges("interpret", lambda s: needs_search(s["plan"]),
                                 {True: "embed", False: "resolve"})
@@ -78,6 +91,7 @@ class GraphAssistant:
         result = state["result"].copy()
         result["elapsed_ms"] = round(1000 * (perf_counter() - started), 2)
         result["steps"] = state["steps"]
+        result["node_timings"] = state["timings"]
         result["graph_searches"] = len(state["batches"])
         # The resolver can stop at an early evidence gap after the graph
         # has already fetched both targets. Report actual store calls separately.

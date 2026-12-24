@@ -90,7 +90,16 @@ if "last_result" in st.session_state:
                     st.code("  ·  ".join(batch["candidates"]) or "No candidates", language=None)
             st.caption("Parsed request")
             st.json(result["intent"])
-            st.caption("Time covers graph execution inside the service.")
+            if "node_timings" in result:
+                st.caption("Node timings in execution order")
+                for step, span in zip(result["steps"][:-1], result["node_timings"]):
+                    st.text(f"{step:<28} {span['ms']:9.4f} ms")
+                st.caption("Graph time includes orchestration. Lock wait is separate.")
+                st.caption(f"Lock wait · {result['lock_wait_ms']:.3f} ms")
+                st.caption("Trace ID")
+                st.code(result["trace_id"], language=None)
+            else:
+                st.caption("Time covers graph execution inside the service.")
     else:
         with st.expander(f"Retrieval details · {result['elapsed_ms']} ms in service"):
             st.json({k: result[k] for k in ["intent", "searches", "elapsed_ms"]})
