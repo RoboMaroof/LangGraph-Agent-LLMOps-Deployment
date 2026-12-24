@@ -10,7 +10,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.local_api import router
-from engineering.workflow import GraphAssistant
+from engineering.service import parse
+from engineering.workflow import GraphAssistant, needs_search
 from engineering.store import LocalStore
 
 
@@ -22,7 +23,7 @@ class Question(BaseModel):
     question: str = Field(min_length=1, max_length=500)
 
 
-def create_app(factory=LocalStore):
+def create_app(factory=LocalStore, *, bypass_no_search=False):
     lock = Lock()
 
     @asynccontextmanager
@@ -30,6 +31,9 @@ def create_app(factory=LocalStore):
         store = factory()
         try:
             app.state.assistant = GraphAssistant(store)
+            if bypass_no_search:
+                # A separate graph has no access to the encoder or database.
+                app.state.no_search = GraphAssistant(None)
             yield
         finally:
             store.close()
@@ -61,10 +65,17 @@ def create_app(factory=LocalStore):
     @api.post("/ask")
     def ask(body: Question, request: Request):
         trace = request.state.trace
-        start = perf_counter()
-        with lock:
-            trace["lock_wait_ms"] = round(1000 * (perf_counter() - start), 3)
-            result = api.state.assistant.ask(body.question)
+        bypass = bypass_no_search and not needs_search(parse(body.question))
+        trace["lock_bypassed"] = bypass
+        if bypass:
+            trace["lock_wait_ms"] = 0.0
+            result = api.state.no_search.ask(body.question)
+        else:
+            start = perf_counter()
+            with lock:
+                trace["lock_wait_ms"] = round(1000 * (perf_counter() - start), 3)
+                result = api.state.assistant.ask(body.question)
+        result["lock_bypassed"] = bypass
         trace.update(action=result["action"], searches=result["graph_searches"],
                      evidence_count=len(result["evidence"]), graph_ms=result["elapsed_ms"],
                      nodes=result["node_timings"])
