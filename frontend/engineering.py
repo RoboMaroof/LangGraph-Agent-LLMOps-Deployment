@@ -73,6 +73,25 @@ if "last_result" in st.session_state:
         with st.expander(label):
             st.write(item["text"])
             st.caption(item["status"].title())
-    with st.expander(f"Retrieval details · {result['elapsed_ms']} ms in service"):
-        st.json({k: result[k] for k in ["intent", "searches", "elapsed_ms"]})
+    if "graph_retrieval" in result:
+        n = result["graph_searches"]
+        label = "search" if n == 1 else "searches"
+        with st.expander(f"LangGraph workflow · {n} {label} · {result['elapsed_ms']} ms"):
+            st.caption("Execution path")
+            st.write(" → ".join(result["steps"][:-1]))
+            st.markdown("**Decision** · " + result["action"].title())
+            if n == 0:
+                st.caption("Skipped embedding and retrieval.")
+            else:
+                st.caption("Retrieved candidates in search order")
+                for i, batch in enumerate(result["graph_retrieval"], 1):
+                    target = batch["variant"].title() + " · " + batch["period"]
+                    st.write(f"{i}. {target}")
+                    st.code("  ·  ".join(batch["candidates"]) or "No candidates", language=None)
+            st.caption("Parsed request")
+            st.json(result["intent"])
+            st.caption("Time covers graph execution inside the service.")
+    else:
+        with st.expander(f"Retrieval details · {result['elapsed_ms']} ms in service"):
+            st.json({k: result[k] for k in ["intent", "searches", "elapsed_ms"]})
 st.caption("Local BGE retrieval · Qdrant · Rule-based FT17 comparisons")

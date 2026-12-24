@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.local_api import router
-from engineering.service import Assistant
+from engineering.workflow import GraphAssistant
 from engineering.store import LocalStore
 
 
@@ -20,7 +20,7 @@ def create_app(factory=LocalStore):
     async def lifespan(app):
         store = factory()
         try:
-            app.state.assistant = Assistant(store)
+            app.state.assistant = GraphAssistant(store)
             yield
         finally:
             store.close()

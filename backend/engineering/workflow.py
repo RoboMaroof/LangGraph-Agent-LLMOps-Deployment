@@ -79,6 +79,12 @@ class GraphAssistant:
         result["elapsed_ms"] = round(1000 * (perf_counter() - started), 2)
         result["steps"] = state["steps"]
         result["graph_searches"] = len(state["batches"])
+        # The resolver can stop at an early evidence gap after the graph
+        # has already fetched both targets. Report actual store calls separately.
+        result["graph_retrieval"] = [
+            dict(variant=v, period=r, candidates=[hit["requirement_id"] for hit in hits])
+            for (v, r), hits in zip(state["plan"].targets(), state["batches"])
+        ]
         return result
 
 
