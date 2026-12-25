@@ -1,0 +1,3 @@
+The pilot assembly measured 2.9 mm at the centre datum.
+The signed production drawing specifies a nominal centre gap of 3.2 mm.
+A 3.6 mm centre gap is under discussion for the next programme.
