@@ -1,0 +1,11 @@
+numpy==1.26.4
+langgraph==0.4.3
+langchain-core==0.3.59
+langsmith==0.3.42
+fastapi==0.115.12
+httpx==0.28.1
+uvicorn==0.34.2
+qdrant-client==1.14.2
+torch==2.7.0+cpu
+transformers==4.51.3
+sentence-transformers==4.1.0
