@@ -27,7 +27,7 @@ def scope(question):
 def lexical_field(question):
     fields = [field for field, pattern in (
         ("gap", r"\b(?:gaps?|clearances?)\b"),
-        ("finish", r"\b(?:finish|surface appearance|surface look)\b"),
+        ("finish", r"\b(?:finish(?:es)?|surface appearance|surface look)\b"),
         ("polymer", r"\b(?:polymer|material) grade\b"))
         if re.search(pattern, question, re.I)]
     return fields[0] if len(fields) == 1 else "unknown"
