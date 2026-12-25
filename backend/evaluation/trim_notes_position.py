@@ -34,10 +34,12 @@ def compare(rows, arm):
                 changed_cases=[a["case"] for a, b in valid if a["line"] != b["line"]])
 
 
-def run(client, model):
+def run(client, model, *, mode=None):
+    if mode is None:
+        mode = MODES[model]
     rng = random.Random(17)
     rows = {arm: [] for arm in ARMS}
-    wrapped = Variant(client, MODES[model])
+    wrapped = Variant(client, mode)
     for name, lines, expected in CASES:
         # Keep original first and vary whether the repeat precedes the rotation.
         tail = list(ARMS[1:])
@@ -52,7 +54,7 @@ def run(client, model):
             line = canonical(display, order)
             rows[arm].append(dict(case=name, expected=expected, order=order,
                                   display=display, line=line, quote=lines[line-1] if line else None))
-    return dict(model=model, mode=MODES[model], seed=17,
+    return dict(model=model, mode=mode, seed=17,
                 scores={k: score(v) for k, v in rows.items()},
                 paired={k: compare(rows, k) for k in ARMS[1:]}, rows=rows)
 
