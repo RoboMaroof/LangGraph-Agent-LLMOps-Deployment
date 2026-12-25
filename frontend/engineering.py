@@ -5,6 +5,61 @@ import streamlit as st
 st.set_page_config(page_title="Engineering Knowledge Assistant", layout="centered")
 st.caption("EXTERIOR TRIM   /   FT17   ·   FICTIONAL SPECIFICATIONS")
 st.title("Engineering Knowledge Assistant")
+mode = st.radio("Task", ["Check specifications", "Review notes"], horizontal=True)
+if mode == "Review notes":
+    st.subheader("Review centre-gap notes")
+    st.write("Use independent statements about one assembly at one point in time. "
+             "Leave out timelines. These notes stay separate from the FT17 index.")
+    samples = {
+        "Drawing and observations": """The pilot assembly measured 2.9 mm at the centre datum.
+The signed production drawing specifies a nominal centre gap of 3.2 mm.
+A 3.6 mm centre gap is under discussion for the next programme.""",
+        "Competing requirements": """Released drawing TR-21 specifies a centre gap of 3.2 mm.
+Released specification TS-08 requires a centre gap of 3.8 mm for the same assembly.""",
+        "My notes": "",
+    }
+    sample = st.selectbox("Starting point", list(samples))
+    raw = st.text_area("One statement per line", value=samples[sample], height=150, key=sample)
+    lines = raw.splitlines()
+    if st.button("Review notes", type="primary"):
+        if not 2 <= len(lines) <= 12 or any(not s.strip() or len(s) > 300 for s in lines):
+            st.warning("Enter 2–12 nonempty lines of up to 300 characters each.")
+            st.stop()
+        try:
+            with st.spinner("Screening the notes and checking source order when needed…"):
+                response = requests.post("http://127.0.0.1:8000/review-notes",
+                                         json={"lines": lines}, timeout=255)
+                if response.status_code != 503:
+                    response.raise_for_status()
+                data = response.json()
+                reason = data["reason"]
+        except (requests.RequestException, ValueError, KeyError, TypeError):
+            st.error("Review unavailable. Check the engineering API and retry.")
+            st.stop()
+        st.warning("Human review required. Verify the release in the authoritative record.")
+        messages = {
+            "multiple_claims": "Several lines contain release or requirement wording. "
+                               "Check them together. Model skipped.",
+            "order_disagreement": "The two orders gave different decisions. No line highlighted.",
+            "both_withheld": "Neither pass selected a source. Verify the notes manually.",
+            "same_source": "Both orders selected the same source. Check the suggested line.",
+            "inference_failed": "Model check incomplete. Check Ollama and the Qwen model.",
+        }
+        st.write(messages[reason])
+        for item in data["sources"]:
+            number = item["line"]
+            if data["candidate"] and number == data["candidate"]["line"]:
+                st.markdown("**Suggested source for verification**")
+            st.text(f"{number}. {item['text']}")
+        with st.expander("Review details"):
+            st.caption("Lines with release or requirement wording")
+            st.text(str(data["flagged_lines"]))
+            for check in data["checks"]:
+                choice = f"source {check['source']}" if check["source"] else "withheld"
+                st.text(f"Order {check['order']} → {choice} ({check['elapsed_ms']} ms)")
+            st.caption("Trace ID " + data["trace_id"])
+    st.stop()
+
 examples = {
     "Revision change": "How did the base gap change from revision A to revision B?",
     "Variant comparison": "Compare current sport and base gaps.",

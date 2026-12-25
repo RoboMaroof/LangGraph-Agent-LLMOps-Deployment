@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.local_api import router
+from engineering.review_api import review_router
 from engineering.service import parse
 from engineering.workflow import GraphAssistant, needs_search
 from engineering.store import LocalStore
@@ -40,6 +41,7 @@ def create_app(factory=LocalStore, *, bypass_no_search=False):
 
     api = FastAPI(title="Engineering Knowledge Assistant", lifespan=lifespan)
     api.include_router(router)
+    api.include_router(review_router)
 
     @api.middleware("http")
     async def trace_ask(request, call_next):
