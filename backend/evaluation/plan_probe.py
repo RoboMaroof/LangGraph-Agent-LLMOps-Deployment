@@ -89,7 +89,13 @@ def run(args, result, log=None):
             result.update(curve=[], intermediate={})
         result.update(sample_ids=mem.IDS, lengths=[len(ids) for ids, _ in batch[:ACCUM]],
                       split="train", learning_rate=5e-5)
-    if not (args.smoke or args.pilot or args.memorize):
+    multi = args.integration or args.epochs is not None
+    if multi:
+        from evaluation import plan_epochs as epochs
+        root, splits, batch = epochs.prepare(groups, encoded, args, result)
+        result["lengths"] = [len(ids) for ids, _ in batch]
+        steps_per_epoch = len(splits["train"]) // ACCUM
+    if not (args.smoke or args.pilot or args.memorize or multi):
         result["status"] = "preflight_passed"
         return
     result["stage"] = "load"
@@ -124,6 +130,11 @@ def run(args, result, log=None):
         if args.curve:
             result["curve"].append(mem.record(0, result["before"]))
         print("Before", result["before"]["scores"], flush=True)
+        model.train()
+        torch.cuda.empty_cache()
+    if multi:
+        with model.disable_adapter():
+            epochs.checkpoint(torch, model, tok, spec, splits, dtype, root, result, log, 0)
         model.train()
         torch.cuda.empty_cache()
     opt = torch.optim.AdamW(weights, lr=5e-5, weight_decay=0.0)
@@ -163,8 +174,14 @@ def run(args, result, log=None):
             log(step + 1, {"fit_" + key: update[key] for key in ("loss", "grad_norm", "seconds")})
         if args.memorize:
             result["updates"][-1]["example_losses"] = losses
-        if args.pilot or args.memorize:
+        if args.pilot or args.memorize or multi:
             print("Update", result["updates"][-1], flush=True)
+        if multi and (step + 1) % steps_per_epoch == 0:
+            opt.zero_grad(set_to_none=True)
+            torch.cuda.empty_cache()
+            if epochs.checkpoint(torch, model, tok, spec, splits, dtype, root, result, log, step + 1):
+                break
+            torch.cuda.empty_cache()
         if args.curve and step + 1 in points[:-1]:
             opt.zero_grad(set_to_none=True)
             torch.cuda.empty_cache()
@@ -174,6 +191,12 @@ def run(args, result, log=None):
             result["curve"].append(mem.record(step + 1, report))
             print("Checkpoint", result["curve"][-1], flush=True)
             torch.cuda.empty_cache()
+    if multi:
+        result["status"] = "integration_completed" if args.integration else "epochs_completed"
+        result["stage"] = "finished"
+        result["reason"] = "patience" if result.get("selection", {}).get("stop") else "limit"
+        (root / "progress.json").write_text(json.dumps(result, indent=2, allow_nan=False))
+        return
     if args.memorize:
         opt.zero_grad(set_to_none=True)
         del opt
@@ -212,15 +235,23 @@ def main():
     cli.add_argument("dataset", type=Path)
     cli.add_argument("format_report", type=Path)
     mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--integration", action="store_true", help="Two small updates, no model selection")
+    mode.add_argument("--epochs", type=int, choices=range(1, 6), help="Maximum full training epochs")
+    cli.add_argument("--patience", type=int, default=2)
     mode.add_argument("--curve", action="store_true", help="Repeat the same batch and score at 10, 20 and 30 updates")
     mode.add_argument("--memorize", action="store_true", help="Repeat eight training cases without saving weights")
     mode.add_argument("--pilot", action="store_true", help="Train one epoch and save an adapter")
     mode.add_argument("--smoke", action="store_true", help="Load weights and run two temporary updates")
     cli.add_argument("--out", required=True, type=Path)
-    cli.add_argument("--mlflow-port", type=int, help="Enable matched losses and local tracking for --pilot")
+    cli.add_argument("--mlflow-port", type=int, help="Enable matched losses and local tracking for pilot or epoch runs")
     args = cli.parse_args()
-    if args.mlflow_port is not None and (not args.pilot or not 1 <= args.mlflow_port <= 65535):
-        cli.error("Use --mlflow-port 1..65535 with --pilot only")
+    multi = args.integration or args.epochs is not None
+    if multi and (args.out.suffix != ".json" or args.out.with_suffix(".epochs").exists()):
+        cli.error("Use a fresh .json output with no matching .epochs directory")
+    if args.patience < 1:
+        cli.error("Patience must be positive")
+    if args.mlflow_port is not None and (not (args.pilot or multi) or not 1 <= args.mlflow_port <= 65535):
+        cli.error("Use --mlflow-port 1..65535 with --pilot, --integration or --epochs")
     if args.curve:
         args.memorize = True
     if args.pilot and (args.out.suffix != ".json" or args.out.with_suffix(".adapter").exists()):
@@ -236,10 +267,16 @@ def main():
                 from evaluation.plan_live import session
                 params = {k: result[k] for k in ("model", "revision", "manifest", "limit", "accumulation")}
                 params.update(learning_rate=5e-5, rank=8, seed=17, epochs=1, training_examples=80)
-                with session(args.mlflow_port, "pilot-live", params, result) as log:
+                name = "pilot-live"
+                if multi:
+                    name = "integration-only" if args.integration else "epochs-live"
+                    params.update(epochs=args.epochs or 2, training_examples=8 if args.integration else 80,
+                                  validation_examples=5 if args.integration else 20,
+                                  patience="off" if args.integration else args.patience)
+                with session(args.mlflow_port, name, params, result) as log:
                     run(args, result, log)
         except Exception as exc:
-            result.update(error=type(exc).__name__, detail=str(exc)[:1000])
+            result.update(status="failed", error=type(exc).__name__, detail=str(exc)[:1000])
             raise
         finally:
             import sys
@@ -249,8 +286,8 @@ def main():
                               peak_reserved_mib=torch.cuda.max_memory_reserved(0)//2**20)
             json.dump(result, file, indent=2)
             print(json.dumps({k: v for k, v in result.items()
-                              if k not in ("before", "after", "order", "lengths", "updates", "intermediate")}
-                             if args.pilot or args.memorize else result, indent=2))
+                              if k not in ("before", "after", "order", "lengths", "updates", "intermediate", "epoch_orders", "history")}
+                             if args.pilot or args.memorize or multi else result, indent=2))
 
 
 if __name__ == "__main__":
