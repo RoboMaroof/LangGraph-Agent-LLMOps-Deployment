@@ -30,3 +30,6 @@ tests/test_trim_replay.py
 tests/test_trim_rerank.py
 tests/test_trim_retrieval.py
 tests/test_trim_revision.py
+tests/test_tool_plans.py
+tests/test_tool_diagnostics.py
+tests/test_tool_guard.py
