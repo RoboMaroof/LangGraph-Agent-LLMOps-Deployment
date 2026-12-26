@@ -1,0 +1,160 @@
+"""Portable QLoRA feasibility probe. Default mode never loads model weights."""
+import argparse
+import json
+from importlib.metadata import version
+from pathlib import Path
+from time import perf_counter
+
+from evaluation import plan_format as fmt
+
+REV = "aa8e72537993ba99e69dfaafa59ed015b17504d1"
+LIMIT = 768
+ACCUM = 8
+STEPS = 2
+
+
+def verify(report):
+    if (report["model"], report["revision"], report["manifest_sha256"]) != (
+            fmt.MODEL, REV, fmt.MANIFEST):
+        raise ValueError("Wrong model, revision or dataset")
+    for name, n in (("train", 80), ("validation", 20)):
+        group = report[name]
+        if group["n"] != n or group["tokens"]["max"] > LIMIT:
+            raise ValueError("Unexpected example count or sequence length")
+
+
+def schedule(encoded):
+    if len(encoded) < ACCUM * STEPS:
+        raise ValueError("Too few examples")
+    for ids, labels in encoded:
+        if len(ids) != len(labels) or len(ids) > LIMIT or not ids:
+            raise ValueError("Bad sequence length")
+        if labels[0] != -100 or labels[-1] == -100:
+            raise ValueError("Invalid loss mask")
+    return sorted(encoded, key=lambda pair: -len(pair[0]))[:ACCUM * STEPS]
+
+
+def run(args, result):
+    result["stage"] = "dataset"
+    report = json.loads(args.format_report.read_text())
+    verify(report)
+    spec, groups = fmt.load_data(args.dataset)
+    result["stage"] = "environment"
+    import torch
+    import bitsandbytes as bnb
+    from transformers import AutoModelForCausalLM, BitsAndBytesConfig, Qwen2TokenizerFast
+    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+    result["versions"] = {p: version(p) for p in
+                          ("torch", "transformers", "peft", "accelerate", "bitsandbytes")}
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA unavailable in this environment")
+    torch.manual_seed(17)
+    gpu = torch.device("cuda:0")
+    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    result.update(gpu=torch.cuda.get_device_name(0), cuda=torch.version.cuda,
+                  dtype=str(dtype), initial_free_mib=torch.cuda.mem_get_info(0)[0] // 2**20)
+    result["stage"] = "4bit_kernel"
+    # Exercise CUDA quantisation before requesting the model.
+    inp = torch.randn(128, 128, device=gpu, dtype=dtype)
+    packed, state = bnb.functional.quantize_4bit(inp, quant_type="nf4", compress_statistics=True)
+    restored = bnb.functional.dequantize_4bit(packed, state)
+    if restored.shape != inp.shape or not torch.isfinite(restored).all().item():
+        raise RuntimeError("NF4 kernel check failed")
+    del packed, state, inp, restored
+    result["stage"] = "tokenizer"
+    from huggingface_hub import hf_hub_download
+    for name in ("tokenizer_config.json", "tokenizer.json"):
+        path = Path(hf_hub_download(fmt.MODEL, name, revision=REV))
+        if fmt.sha256(path.read_bytes()).hexdigest() != report["tokenizer_files"][name]:
+            raise ValueError("Tokenizer changed")
+    tok = Qwen2TokenizerFast.from_pretrained(str(path.parent), local_files_only=True)
+    batch = schedule([fmt.encode(tok, spec, row) for row in groups["train"]])
+    result["lengths"] = [len(ids) for ids, _ in batch]
+    if result["lengths"][0] != report["train"]["tokens"]["max"]:
+        raise ValueError("Token length drift")
+    if not args.smoke:
+        result["status"] = "preflight_passed"
+        return
+    result["stage"] = "load"
+    torch.cuda.reset_peak_memory_stats()
+    quant = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                               bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=dtype)
+    model = AutoModelForCausalLM.from_pretrained(
+        fmt.MODEL, revision=REV, device_map={"": 0}, torch_dtype=dtype,
+        use_safetensors=True, quantization_config=quant, attn_implementation="sdpa")
+    result["stage"] = "adapter"
+    model.config.use_cache = False
+    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True,
+                                            gradient_checkpointing_kwargs={"use_reentrant": False})
+    config = LoraConfig(task_type="CAUSAL_LM", r=8, lora_alpha=16, lora_dropout=0.05,
+                        target_modules=["q_proj", "v_proj"], bias="none")
+    model = get_peft_model(model, config)
+    model.train()
+    params = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
+    if not params or any("lora_" not in n for n, _ in params):
+        raise RuntimeError("Unexpected trainable parameters")
+    weights = [p for _, p in params]
+    result["trainable"] = sum(p.numel() for p in weights)
+    opt = torch.optim.AdamW(weights, lr=5e-5, weight_decay=0.0)
+    scaler = torch.amp.GradScaler("cuda", enabled=dtype == torch.float16, init_scale=128)
+    probe = next(p for n, p in params if "lora_B" in n)
+    result["updates"] = []
+    for step in range(STEPS):
+        opt.zero_grad(set_to_none=True)
+        previous = probe.detach().clone()
+        start = perf_counter()
+        losses = []
+        for ids, labels in batch[step*ACCUM:(step+1)*ACCUM]:
+            result["stage"] = "forward"
+            with torch.autocast("cuda", dtype=dtype):
+                loss = model(input_ids=torch.tensor([ids], device=gpu),
+                             labels=torch.tensor([labels], device=gpu)).loss
+            if not torch.isfinite(loss).item():
+                raise RuntimeError("Non-finite loss")
+            losses.append(loss.item())
+            result["stage"] = "backward"
+            scaler.scale(loss / ACCUM).backward()
+            del loss
+        result["stage"] = "optimizer"
+        scaler.unscale_(opt)
+        norm = torch.nn.utils.clip_grad_norm_(weights, 1.0, error_if_nonfinite=True)
+        scaler.step(opt)
+        scaler.update()
+        delta = (probe.detach() - previous).abs().max()
+        if not torch.isfinite(delta).item() or delta.item() == 0:
+            raise RuntimeError("Adapter update missing or non-finite")
+        torch.cuda.synchronize()
+        result["updates"].append(dict(step=step+1, loss=sum(losses)/ACCUM,
+                                      grad_norm=norm.item(), max_delta=delta.item(),
+                                      seconds=round(perf_counter()-start, 3)))
+    result["status"] = "smoke_passed"
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("dataset", type=Path)
+    cli.add_argument("format_report", type=Path)
+    cli.add_argument("--smoke", action="store_true", help="Load weights and run two temporary updates")
+    cli.add_argument("--out", required=True, type=Path)
+    args = cli.parse_args()
+    args.out.parent.mkdir(exist_ok=True, parents=True)
+    result = dict(status="failed", model=fmt.MODEL, revision=REV, limit=LIMIT,
+                  smoke=args.smoke, accumulation=ACCUM, manifest=fmt.MANIFEST)
+    with args.out.open("x", encoding="utf-8") as file:
+        try:
+            run(args, result)
+        except Exception as exc:
+            result.update(error=type(exc).__name__, detail=str(exc)[:1000])
+            raise
+        finally:
+            import sys
+            torch = sys.modules.get("torch")
+            if torch and torch.cuda.is_initialized():
+                result.update(peak_allocated_mib=torch.cuda.max_memory_allocated(0)//2**20,
+                              peak_reserved_mib=torch.cuda.max_memory_reserved(0)//2**20)
+            json.dump(result, file, indent=2)
+            print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()
