@@ -37,3 +37,8 @@ tests/test_tool_native.py
 tests/test_plan_dataset.py
 tests/test_plan_format.py
 tests/test_plan_probe.py
+tests/test_plan_pilot.py
+tests/test_plan_replay.py
+tests/test_plan_memorize.py
+tests/test_plan_loss.py
+tests/test_plan_pairs.py

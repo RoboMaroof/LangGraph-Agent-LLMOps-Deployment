@@ -68,11 +68,28 @@ def run(args, result):
         if fmt.sha256(path.read_bytes()).hexdigest() != report["tokenizer_files"][name]:
             raise ValueError("Tokenizer changed")
     tok = Qwen2TokenizerFast.from_pretrained(str(path.parent), local_files_only=True)
-    batch = schedule([fmt.encode(tok, spec, row) for row in groups["train"]])
+    encoded = [fmt.encode(tok, spec, row) for row in groups["train"]]
+    batch = schedule(encoded)
     result["lengths"] = [len(ids) for ids, _ in batch]
     if result["lengths"][0] != report["train"]["tokens"]["max"]:
         raise ValueError("Token length drift")
-    if not args.smoke:
+    if args.pilot:
+        from evaluation import plan_pilot as pilot
+        result["order"] = pilot.order(len(encoded), ACCUM)
+        batch = [encoded[i] for i in result["order"]]
+        result["lengths"] = [len(ids) for ids, _ in batch]
+    if args.memorize:
+        from evaluation import plan_memorize as mem, plan_pilot as pilot
+        sample = mem.select(groups["train"])
+        if len(sample) != ACCUM:
+            raise ValueError("Expected one complete optimizer batch")
+        points = mem.milestones(args.curve)
+        batch = [fmt.encode(tok, spec, row) for row in sample] * points[-1]
+        if args.curve:
+            result.update(curve=[], intermediate={})
+        result.update(sample_ids=mem.IDS, lengths=[len(ids) for ids, _ in batch[:ACCUM]],
+                      split="train", learning_rate=5e-5)
+    if not (args.smoke or args.pilot or args.memorize):
         result["status"] = "preflight_passed"
         return
     result["stage"] = "load"
@@ -95,11 +112,21 @@ def run(args, result):
         raise RuntimeError("Unexpected trainable parameters")
     weights = [p for _, p in params]
     result["trainable"] = sum(p.numel() for p in weights)
+    if args.pilot or args.memorize:
+        evaluation_rows = sample if args.memorize else groups["validation"]
+        result["stage"] = "baseline"
+        with model.disable_adapter():
+            result["before"] = pilot.evaluate(model, tok, spec, evaluation_rows, dtype)
+        if args.curve:
+            result["curve"].append(mem.record(0, result["before"]))
+        print("Before", result["before"]["scores"], flush=True)
+        model.train()
+        torch.cuda.empty_cache()
     opt = torch.optim.AdamW(weights, lr=5e-5, weight_decay=0.0)
     scaler = torch.amp.GradScaler("cuda", enabled=dtype == torch.float16, init_scale=128)
     probe = next(p for n, p in params if "lora_B" in n)
     result["updates"] = []
-    for step in range(STEPS):
+    for step in range(len(batch) // ACCUM):
         opt.zero_grad(set_to_none=True)
         previous = probe.detach().clone()
         start = perf_counter()
@@ -127,19 +154,67 @@ def run(args, result):
         result["updates"].append(dict(step=step+1, loss=sum(losses)/ACCUM,
                                       grad_norm=norm.item(), max_delta=delta.item(),
                                       seconds=round(perf_counter()-start, 3)))
-    result["status"] = "smoke_passed"
+        if args.memorize:
+            result["updates"][-1]["example_losses"] = losses
+        if args.pilot or args.memorize:
+            print("Update", result["updates"][-1], flush=True)
+        if args.curve and step + 1 in points[:-1]:
+            opt.zero_grad(set_to_none=True)
+            torch.cuda.empty_cache()
+            result["stage"] = "intermediate_generation"
+            report = mem.intermediate(torch, model, lambda: pilot.evaluate(model, tok, spec, sample, dtype))
+            result["intermediate"][str(step + 1)] = report
+            result["curve"].append(mem.record(step + 1, report))
+            print("Checkpoint", result["curve"][-1], flush=True)
+            torch.cuda.empty_cache()
+    if args.memorize:
+        opt.zero_grad(set_to_none=True)
+        del opt
+        torch.cuda.empty_cache()
+        result["stage"] = "training_sample"
+        result["after"] = pilot.evaluate(model, tok, spec, sample, dtype)
+        if args.curve:
+            result["curve"].append(mem.record(points[-1], result["after"]))
+        result["outcomes"] = {k: mem.outcomes(result[k]) for k in ("before", "after")}
+        print("After", result["after"]["scores"], flush=True)
+        result["status"] = "memorization_diagnostic_completed"
+    elif args.pilot:
+        opt.zero_grad(set_to_none=True)
+        del opt
+        result["stage"] = "save"
+        adapter = args.out.with_suffix(".adapter")
+        adapter.mkdir(exist_ok=False)
+        model.save_pretrained(str(adapter), safe_serialization=True, save_embedding_layers=False)
+        if not (adapter / "adapter_model.safetensors").stat().st_size:
+            raise RuntimeError("Empty adapter")
+        result["adapter"] = str(adapter)
+        result["stage"] = "validation"
+        torch.cuda.empty_cache()
+        result["after"] = pilot.evaluate(model, tok, spec, evaluation_rows, dtype)
+        print("After", result["after"]["scores"], flush=True)
+        result["status"] = "pilot_completed"
+    else:
+        result["status"] = "smoke_passed"
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("dataset", type=Path)
     cli.add_argument("format_report", type=Path)
-    cli.add_argument("--smoke", action="store_true", help="Load weights and run two temporary updates")
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--curve", action="store_true", help="Repeat the same batch and score at 10, 20 and 30 updates")
+    mode.add_argument("--memorize", action="store_true", help="Repeat eight training cases without saving weights")
+    mode.add_argument("--pilot", action="store_true", help="Train one epoch and save an adapter")
+    mode.add_argument("--smoke", action="store_true", help="Load weights and run two temporary updates")
     cli.add_argument("--out", required=True, type=Path)
     args = cli.parse_args()
+    if args.curve:
+        args.memorize = True
+    if args.pilot and (args.out.suffix != ".json" or args.out.with_suffix(".adapter").exists()):
+        cli.error("Use a fresh .json path with no matching .adapter directory")
     args.out.parent.mkdir(exist_ok=True, parents=True)
     result = dict(status="failed", model=fmt.MODEL, revision=REV, limit=LIMIT,
-                  smoke=args.smoke, accumulation=ACCUM, manifest=fmt.MANIFEST)
+                  pilot=args.pilot, memorize=args.memorize, smoke=args.smoke, accumulation=ACCUM, manifest=fmt.MANIFEST)
     with args.out.open("x", encoding="utf-8") as file:
         try:
             run(args, result)
@@ -153,7 +228,9 @@ def main():
                 result.update(peak_allocated_mib=torch.cuda.max_memory_allocated(0)//2**20,
                               peak_reserved_mib=torch.cuda.max_memory_reserved(0)//2**20)
             json.dump(result, file, indent=2)
-            print(json.dumps(result, indent=2))
+            print(json.dumps({k: v for k, v in result.items()
+                              if k not in ("before", "after", "order", "lengths", "updates", "intermediate")}
+                             if args.pilot or args.memorize else result, indent=2))
 
 
 if __name__ == "__main__":
