@@ -1,0 +1,4 @@
+FT17 | sport | B | current
+# Fictional exterior trim specification for training only.
+[FT17-sport-B-01] At the centre datum the nominal trim-to-fascia gap shall be 5.0 mm with a tolerance of +/- 0.5 mm.
+[FT17-sport-B-02] The visible finish shall be satin grey.
