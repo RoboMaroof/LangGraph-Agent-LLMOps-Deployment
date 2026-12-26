@@ -29,3 +29,4 @@ tests/test_trim_notes_qwen.py
 tests/test_trim_replay.py
 tests/test_trim_rerank.py
 tests/test_trim_retrieval.py
+tests/test_trim_revision.py

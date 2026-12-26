@@ -1,11 +1,74 @@
 """Streamlit view for the local FT17 pilot."""
+import json
 import requests
 import streamlit as st
 
 st.set_page_config(page_title="Engineering Knowledge Assistant", layout="centered")
-st.caption("EXTERIOR TRIM   /   FT17   ·   FICTIONAL SPECIFICATIONS")
+st.caption("EXTERIOR TRIM   /   FT17 + TRIM V2   ·   FICTIONAL SPECIFICATIONS")
 st.title("Engineering Knowledge Assistant")
-mode = st.radio("Task", ["Check specifications", "Review notes"], horizontal=True)
+mode = st.radio("Task", ["Check specifications", "Review notes", "Compare revisions"], horizontal=True)
+if mode == "Compare revisions":
+    st.subheader("Compare trim revisions")
+    st.caption("Trim v2 · Full specification comparison · Fictional evaluation data")
+    left, right = st.columns(2)
+    product = left.selectbox("Product", ["PX21", "RX42"])
+    variant = right.selectbox("Variant", ["base", "sport"])
+    before = left.selectbox("From revision", ["A", "B", "C"], index=1)
+    after = right.selectbox("To revision", ["A", "B", "C"], index=2)
+    scope = dict(product=product, variant=variant, before=before, after=after)
+    if before == after:
+        st.info("Choose two different revisions.")
+        st.stop()
+    if st.button("Compare revisions", type="primary"):
+        st.session_state.pop("trim_report", None)
+        try:
+            response = requests.post("http://127.0.0.1:8000/compare-revisions",
+                                     json=scope, timeout=10)
+            response.raise_for_status()
+            st.session_state.trim_report = response.json()
+        except (requests.RequestException, ValueError):
+            st.error("Comparison unavailable. Check the API and retry.")
+            st.stop()
+    report = st.session_state.get("trim_report")
+    if not report or any(report.get(k) != v for k, v in scope.items()):
+        st.stop()
+    if report["action"] != "compare":
+        st.warning("Review required. " + report["reason"])
+        st.stop()
+    st.subheader(f"{product} {variant.title()} · {before} → {after}")
+    st.write(f"{report['changed_count']} of {len(report['items'])} properties changed")
+    show_all = st.checkbox("Include unchanged properties")
+
+    def display_value(item, side):
+        evidence = item[side]
+        value = evidence["value"]
+        if evidence["tolerance"] is not None:
+            value += " ± " + evidence["tolerance"]
+        return (value + " " + (item["unit"] or "")).strip()
+
+    visible = [row for row in report["items"] if show_all or row["changed"]]
+    if visible:
+        rows = [f"| Property | Rev {before} | Rev {after} | Change |", "|---|---|---|---|"]
+        for row in visible:
+            change = (row["delta"] or "Changed") if row["changed"] else "Unchanged"
+            if row["tolerance_changed"]:
+                change += " · tolerance changed"
+            rows.append(f"| {row['property']} | {display_value(row, 'before')} | "
+                        f"{display_value(row, 'after')} | {change} |")
+        st.markdown("\n".join(rows))
+        st.caption("Numeric change = destination minus starting value, in the displayed unit.")
+        for row in visible:
+            with st.expander(row["property"] + " · source requirements"):
+                for side in ("before", "after"):
+                    src = row[side]
+                    st.caption(f"{src['requirement_id']} · {src['source']} · line {src['line']} · {src['status']}")
+                    st.write(src["text"])
+    else:
+        st.info("All properties are unchanged.")
+    st.download_button("Download full comparison", json.dumps(report, indent=2, ensure_ascii=False),
+                       file_name=f"{product}-{variant}-{before}-to-{after}.json", mime="application/json")
+    st.stop()
+
 if mode == "Review notes":
     st.subheader("Review centre-gap notes")
     st.write("Use independent statements about one assembly at one point in time. "

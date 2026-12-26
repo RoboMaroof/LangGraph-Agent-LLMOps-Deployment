@@ -15,7 +15,7 @@ case "${1:-}" in
     cp ui/Dockerfile "$tmp/ui/"
     python3 "$here/stage_model.py" "$tmp/api/model-cache"
     cd "$root"
-    for f in backend/{engineering/{__init__,api,note_review,review_api,service,store,workflow}.py,app/{local_api,ft17_evidence}.py,providers/{local_embeddings,ollama_provider}.py,ingestion/{qdrant_pilot,local_specs,compare_embeddings}.py} examples/engineering/docs/FT17-*.txt; do
+    for f in backend/{engineering/{__init__,api,note_review,review_api,trim_api,trim_revision,service,store,workflow}.py,app/{local_api,ft17_evidence}.py,providers/{local_embeddings,ollama_provider}.py,ingestion/{qdrant_pilot,local_specs,compare_embeddings}.py} examples/engineering/docs/FT17-*.txt examples/trim_v2/docs/{PX21,RX42}-{base,sport}-{A,B,C}.txt; do
       test -f "$f"
       cp --parents "$f" "$tmp/api/src/"
     done
