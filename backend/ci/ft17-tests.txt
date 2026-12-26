@@ -35,3 +35,4 @@ tests/test_tool_diagnostics.py
 tests/test_tool_guard.py
 tests/test_tool_native.py
 tests/test_plan_dataset.py
+tests/test_plan_format.py
