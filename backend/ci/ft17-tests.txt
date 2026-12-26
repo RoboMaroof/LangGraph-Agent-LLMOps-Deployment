@@ -33,3 +33,4 @@ tests/test_trim_revision.py
 tests/test_tool_plans.py
 tests/test_tool_diagnostics.py
 tests/test_tool_guard.py
+tests/test_tool_native.py
