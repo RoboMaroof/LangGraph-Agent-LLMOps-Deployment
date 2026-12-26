@@ -34,7 +34,7 @@ def schedule(encoded):
     return sorted(encoded, key=lambda pair: -len(pair[0]))[:ACCUM * STEPS]
 
 
-def run(args, result):
+def run(args, result, log=None):
     result["stage"] = "dataset"
     report = json.loads(args.format_report.read_text())
     verify(report)
@@ -117,6 +117,10 @@ def run(args, result):
         result["stage"] = "baseline"
         with model.disable_adapter():
             result["before"] = pilot.evaluate(model, tok, spec, evaluation_rows, dtype)
+            if log:
+                from evaluation import plan_live
+                result["base_metrics"] = plan_live.measure(
+                    log, 0, result["before"], model, tok, spec, groups, dtype)
         if args.curve:
             result["curve"].append(mem.record(0, result["before"]))
         print("Before", result["before"]["scores"], flush=True)
@@ -154,6 +158,9 @@ def run(args, result):
         result["updates"].append(dict(step=step+1, loss=sum(losses)/ACCUM,
                                       grad_norm=norm.item(), max_delta=delta.item(),
                                       seconds=round(perf_counter()-start, 3)))
+        if log:
+            update = result["updates"][-1]
+            log(step + 1, {"fit_" + key: update[key] for key in ("loss", "grad_norm", "seconds")})
         if args.memorize:
             result["updates"][-1]["example_losses"] = losses
         if args.pilot or args.memorize:
@@ -192,6 +199,9 @@ def run(args, result):
         torch.cuda.empty_cache()
         result["after"] = pilot.evaluate(model, tok, spec, evaluation_rows, dtype)
         print("After", result["after"]["scores"], flush=True)
+        if log:
+            result["pilot_metrics"] = plan_live.measure(
+                log, len(result["updates"]), result["after"], model, tok, spec, groups, dtype)
         result["status"] = "pilot_completed"
     else:
         result["status"] = "smoke_passed"
@@ -207,7 +217,10 @@ def main():
     mode.add_argument("--pilot", action="store_true", help="Train one epoch and save an adapter")
     mode.add_argument("--smoke", action="store_true", help="Load weights and run two temporary updates")
     cli.add_argument("--out", required=True, type=Path)
+    cli.add_argument("--mlflow-port", type=int, help="Enable matched losses and local tracking for --pilot")
     args = cli.parse_args()
+    if args.mlflow_port is not None and (not args.pilot or not 1 <= args.mlflow_port <= 65535):
+        cli.error("Use --mlflow-port 1..65535 with --pilot only")
     if args.curve:
         args.memorize = True
     if args.pilot and (args.out.suffix != ".json" or args.out.with_suffix(".adapter").exists()):
@@ -217,7 +230,14 @@ def main():
                   pilot=args.pilot, memorize=args.memorize, smoke=args.smoke, accumulation=ACCUM, manifest=fmt.MANIFEST)
     with args.out.open("x", encoding="utf-8") as file:
         try:
-            run(args, result)
+            if args.mlflow_port is None:
+                run(args, result)
+            else:
+                from evaluation.plan_live import session
+                params = {k: result[k] for k in ("model", "revision", "manifest", "limit", "accumulation")}
+                params.update(learning_rate=5e-5, rank=8, seed=17, epochs=1, training_examples=80)
+                with session(args.mlflow_port, "pilot-live", params, result) as log:
+                    run(args, result, log)
         except Exception as exc:
             result.update(error=type(exc).__name__, detail=str(exc)[:1000])
             raise
