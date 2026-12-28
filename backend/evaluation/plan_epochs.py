@@ -3,15 +3,16 @@ import json
 import math
 import random
 
-from evaluation import plan_loss, plan_memorize, plan_pilot, plan_tracking
+from evaluation import plan_format, plan_loss, plan_memorize, plan_pilot, plan_tracking
 
 
 def prepare(groups, encoded, args, result):
     quick = args.integration
     train = groups["train"]
     val = groups["validation"]
-    if len(train) != 80 or len(val) != 20 or len(encoded) != 80:
-        raise ValueError("Expected the pinned 80/20 split")
+    sizes = plan_format.SIZES[result.get("manifest", plan_format.MANIFEST)]
+    if (len(train), len(val)) != sizes or len(encoded) != len(train):
+        raise ValueError("Expected the selected pinned split")
     if quick:
         train = plan_memorize.select(train)
         val = [next(r for r in val if r["target"]["name"] == a)

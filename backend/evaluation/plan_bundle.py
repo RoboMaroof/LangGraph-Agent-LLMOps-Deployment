@@ -52,8 +52,9 @@ def verify(report, groups):
     return digests
 
 
-def package(dataset, out):
-    plan_format.load_data(dataset)
+def package(dataset, out, *, v2=False):
+    digest = plan_format.V2 if v2 else plan_format.MANIFEST
+    plan_format.load_data(dataset, digest)
     code = Path(__file__).resolve().parent
     training = code.parents[1] / "training" / "pilot"
     files = {"evaluation/__init__.py": b""}
@@ -61,8 +62,8 @@ def package(dataset, out):
         path = code / f"plan_{module}.py"
         files["evaluation/" + path.name] = path.read_bytes()
     for name in ("manifest.json", "train.jsonl", "validation.jsonl"):
-        files["dataset-v1/" + name] = (dataset / name).read_bytes()
-    for name in ("requirements-format.txt", "requirements-probe.txt", "PORTABLE.md"):
+        files[("dataset-v2/" if v2 else "dataset-v1/") + name] = (dataset / name).read_bytes()
+    for name in ("requirements-format.txt", "requirements-probe.txt", "DATASET-V2.md" if v2 else "PORTABLE.md"):
         files[name] = (training / name).read_bytes()
     checks = "".join(f"{sha256(content).hexdigest()}  {name}\n" for name, content in files.items())
     with ZipFile(out, "x", compression=ZIP_DEFLATED) as archive:
@@ -79,7 +80,13 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("folder", type=Path)
     cli.add_argument("--out", type=Path)
+    cli.add_argument("--v2", action="store_true", help="Package an audited V2 directory directly")
     args = cli.parse_args()
+    if args.v2:
+        if not args.out:
+            cli.error("V2 requires --out")
+        print("Bundle SHA256", package(args.folder, args.out, v2=True))
+        raise SystemExit(0)
     dataset = args.folder / "dataset-v1"
     _, groups = plan_format.load_data(dataset)
     print("Verified scores and distinct adapter files", verify(args.folder / "integration-v1.json", groups))

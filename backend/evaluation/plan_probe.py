@@ -13,11 +13,11 @@ ACCUM = 8
 STEPS = 2
 
 
-def verify(report):
+def verify(report, digest=fmt.MANIFEST):
     if (report["model"], report["revision"], report["manifest_sha256"]) != (
-            fmt.MODEL, REV, fmt.MANIFEST):
+            fmt.MODEL, REV, digest) or digest not in fmt.SIZES:
         raise ValueError("Wrong model, revision or dataset")
-    for name, n in (("train", 80), ("validation", 20)):
+    for name, n in zip(("train", "validation"), fmt.SIZES[digest]):
         group = report[name]
         if group["n"] != n or group["tokens"]["max"] > LIMIT:
             raise ValueError("Unexpected example count or sequence length")
@@ -37,8 +37,8 @@ def schedule(encoded):
 def run(args, result, log=None):
     result["stage"] = "dataset"
     report = json.loads(args.format_report.read_text())
-    verify(report)
-    spec, groups = fmt.load_data(args.dataset)
+    verify(report, result["manifest"])
+    spec, groups = fmt.load_data(args.dataset, result["manifest"])
     result["stage"] = "environment"
     import torch
     import bitsandbytes as bnb
@@ -244,7 +244,12 @@ def main():
     mode.add_argument("--smoke", action="store_true", help="Load weights and run two temporary updates")
     cli.add_argument("--out", required=True, type=Path)
     cli.add_argument("--mlflow-port", type=int, help="Enable matched losses and local tracking for pilot or epoch runs")
+    cli.add_argument("--v2", action="store_true", help="Use the pinned V2 training and validation splits")
     args = cli.parse_args()
+    if args.v2 and (args.pilot or args.integration or args.memorize or args.curve):
+        cli.error("V2 supports preflight, smoke or --epochs")
+    digest = fmt.V2 if args.v2 else fmt.MANIFEST
+    ntrain, nval = fmt.SIZES[digest]
     multi = args.integration or args.epochs is not None
     if multi and (args.out.suffix != ".json" or args.out.with_suffix(".epochs").exists()):
         cli.error("Use a fresh .json output with no matching .epochs directory")
@@ -258,7 +263,7 @@ def main():
         cli.error("Use a fresh .json path with no matching .adapter directory")
     args.out.parent.mkdir(exist_ok=True, parents=True)
     result = dict(status="failed", model=fmt.MODEL, revision=REV, limit=LIMIT,
-                  pilot=args.pilot, memorize=args.memorize, smoke=args.smoke, accumulation=ACCUM, manifest=fmt.MANIFEST)
+                  pilot=args.pilot, memorize=args.memorize, smoke=args.smoke, accumulation=ACCUM, manifest=digest)
     with args.out.open("x", encoding="utf-8") as file:
         try:
             if args.mlflow_port is None:
@@ -266,12 +271,12 @@ def main():
             else:
                 from evaluation.plan_live import session
                 params = {k: result[k] for k in ("model", "revision", "manifest", "limit", "accumulation")}
-                params.update(learning_rate=5e-5, rank=8, seed=17, epochs=1, training_examples=80)
+                params.update(learning_rate=5e-5, rank=8, seed=17, epochs=1, training_examples=ntrain)
                 name = "pilot-live"
                 if multi:
                     name = "integration-only" if args.integration else "epochs-live"
-                    params.update(epochs=args.epochs or 2, training_examples=8 if args.integration else 80,
-                                  validation_examples=5 if args.integration else 20,
+                    params.update(epochs=args.epochs or 2, training_examples=8 if args.integration else ntrain,
+                                  validation_examples=5 if args.integration else nval,
                                   patience="off" if args.integration else args.patience)
                 with session(args.mlflow_port, name, params, result) as log:
                     run(args, result, log)
