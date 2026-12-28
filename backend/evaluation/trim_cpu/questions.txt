@@ -1,0 +1,25 @@
+RX42-sport-B-06|How many clips should I order per RX42 Sport assembly built to B?
+PX21-base-B-05|On the B drawing for PX21 Base, how thick is each reinforcing rib?
+PX21-sport-A-07|What gloss value should the inspector use at 60 degrees for PX21 Sport issue A?
+RX42-base-A-03|Which colour should be visible on the outside of RX42 Base issue A?
+PX21-base-A-04|What material grade goes into the PX21 Base moulding at issue A?
+RX42-sport-C-02|At the far end of the current RX42 Sport trim, what gap and tolerance apply?
+RX42-base-B-01|What is the nominal gap at the centre datum on release B of RX42 Base?
+PX21-sport-C-05|For PX21 Sport revision C, give the rear rib wall dimension.
+RX42-base-C-07|What is the current 60 degree gloss target on RX42 Base?
+PX21-sport-B-03|What colour and texture should the PX21 Sport B surface have?
+RX42-base-A-02 RX42-base-C-02|How did the outboard clearance of RX42 Base change from A to C?
+PX21-base-C-06 PX21-base-B-06|If we revert PX21 Base C to B, how does the number of clips change?
+RX42-sport-B-01 RX42-base-B-01|At issue B, do the two RX42 variants share the same centre gap?
+PX21-base-A-05 PX21-sport-A-05|Compare the rib wall dimensions of PX21 Base and Sport at release A.
+RX42-sport-A-07 RX42-sport-C-07|How much did the gloss target move between RX42 Sport A and C?
+PX21-base-C-04 PX21-sport-C-04|Do the two current PX21 variants use the same polymer grade?
+RX42-base-B-03 RX42-base-C-03|Did the visible colour of RX42 Base change from B to C?
+PX21-sport-A-01 PX21-sport-A-02|Give both the middle and outer end clearances on PX21 Sport A.
+RX42-sport-C-06 PX21-sport-C-06|Compare the current clip counts for RX42 Sport and PX21 Sport.
+PX21-base-A-07 PX21-base-B-07 PX21-base-C-07|List the PX21 Base gloss targets in A, B and C order.
+|Which tool cavity moulds the current RX42 Base part?
+|Give the clip pull-out force for PX21 Sport B.
+|What is the UV exposure test duration for RX42 Sport C?
+|How many seconds is the moulding cycle for PX21 Base A?
+|Which plant builds RX42 Base B?

@@ -47,3 +47,4 @@ tests/test_plan_live.py
 tests/test_plan_epochs.py
 tests/test_plan_bundle.py
 tests/test_plan_dataset_v2.py
+tests/test_trim_cpu.py
