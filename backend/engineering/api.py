@@ -7,10 +7,11 @@ import json
 import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
 
 from app.local_api import router
+from engineering.contracts import Question
 from engineering.review_api import review_router
+from engineering.routing import preview_router
 from engineering.trim_api import trim_router
 from engineering.service import parse
 from engineering.workflow import GraphAssistant, needs_search
@@ -18,11 +19,6 @@ from engineering.store import LocalStore
 
 
 logger = logging.getLogger("uvicorn.error.ft17")
-
-
-class Question(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    question: str = Field(min_length=1, max_length=500)
 
 
 def create_app(factory=LocalStore, *, bypass_no_search=False):
@@ -44,6 +40,7 @@ def create_app(factory=LocalStore, *, bypass_no_search=False):
     api.include_router(router)
     api.include_router(review_router)
     api.include_router(trim_router)
+    api.include_router(preview_router)
 
     @api.middleware("http")
     async def trace_ask(request, call_next):

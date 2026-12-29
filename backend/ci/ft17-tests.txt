@@ -51,3 +51,4 @@ tests/test_trim_cpu.py
 tests/test_trim_frozen.py
 tests/test_trim_evidence.py
 tests/test_trim_graph.py
+tests/test_routing.py

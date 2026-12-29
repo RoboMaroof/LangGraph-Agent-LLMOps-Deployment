@@ -8,21 +8,9 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from langgraph.graph import END, START, StateGraph
 from langsmith import tracing_context
-from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from engineering.contracts import Snapshot
 from engineering.note_review import review
-
-
-class Snapshot(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-    lines: list[str] = Field(min_length=2, max_length=12)
-
-    @field_validator("lines")
-    @classmethod
-    def validate_lines(cls, lines):
-        if any(not s.strip() or len(s) > 300 or s.splitlines() != [s] for s in lines):
-            raise ValueError("Each statement must be a single nonempty line of at most 300 characters.")
-        return lines
 
 
 class State(TypedDict, total=False):
