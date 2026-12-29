@@ -58,3 +58,21 @@ with patch("requests.post", side_effect=observe):
     next(b for b in app.button if b.label == "Clear conversation").click().run()
     assert not app.chat_message and len(responses) == len(cases)
     print("PASS cleared history without resubmission")
+
+# Check direction against the fictional drawings, independent of the API calculation.
+for start, end, first, last, delta in (("A", "C", "2.5", "3.5", "+1.0"),
+                                       ("C", "A", "3.5", "2.5", "-1.0")):
+    question = f"Compare RX42 Base from {start} to {end}"
+    app.chat_input[0].set_value(question).run()
+    assert not app.exception and not app.error
+    turn = app.chat_message[-1]
+    tables = "\n".join(m.value for m in turn.get("markdown"))
+    assert f"| Rev {start} | Rev {end} |" in tables
+    assert f"| Centre clearance | {first} ± 0.4 mm | {last} ± 0.4 mm | {delta} mm |" in tables
+    assert "| Colour | grey | grey | Unchanged |" in tables
+    cites = [c.value for c in turn.get("caption") if c.value.startswith("RX42-base-")]
+    for suffix, line in (("01", 3), ("03", 5)):
+        for rev in (start, end):
+            ref = f"RX42-base-{rev}"
+            assert any(c.startswith(f"{ref}-{suffix} · {ref}.txt · line {line} ·") for c in cites)
+    print("PASS", question, delta, "mm and unchanged colour with source lines")

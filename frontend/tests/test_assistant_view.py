@@ -72,3 +72,40 @@ class AssistantView(TestCase):
         self.app.chat_input[0].set_value("Review notes:\nOne statement").run()
         self.assertTrue(self.app.info)
         self.assertFalse(self.app.get("download_button"))
+
+    def test_comparison_values_and_sources(self):
+        def value(rev, amount, tolerance):
+            return dict(requirement_id="RX42-base-" + rev + "-01", value=amount,
+                        tolerance=tolerance, text="Cited clearance", source=rev + ".txt",
+                        line=3, status="current" if rev == "C" else "historical")
+
+        for before, after, delta in (("A", "C", "+1.0"), ("C", "A", "-1.0")):
+            amounts = {"A": "2.5", "C": "3.5"}
+            item = dict(property="Centre clearance", unit="mm", changed=True,
+                        before=value(before, amounts[before], "0.4"),
+                        after=value(after, amounts[after], "0.4"),
+                        delta=delta, tolerance_changed=False)
+            self.respond("compare", dict(action="compare", product="RX42", variant="base",
+                                         before=before, after=after, items=[item]))
+            self.app.chat_input[0].set_value(f"Compare RX42 Base {before} to {after}").run()
+            self.assertFalse(self.app.exception or self.app.error)
+            turn = self.app.chat_message[-1]
+            table = next(x.value for x in turn.get("markdown") if "| Property" in x.value)
+            self.assertIn(f"| Rev {before} | Rev {after} |", table)
+            self.assertIn(f"| {amounts[before]} ± 0.4 mm | {amounts[after]} ± 0.4 mm | {delta} mm |", table)
+            refs = [c.value.split()[0] for c in turn.get("caption") if "RX42-" in c.value]
+            self.assertEqual(refs, [f"RX42-base-{r}-01" for r in (before, after)])
+
+    def test_no_change_still_has_evidence(self):
+        def row(rev):
+            return dict(requirement_id=f"RX42-base-{rev}-03", value="grey",
+                        tolerance=None, text="Colour: grey.", source=rev + ".txt",
+                        line=5, status="historical")
+        item = dict(property="Colour", unit=None, changed=False, before=row("A"),
+                    after=row("B"), delta=None, tolerance_changed=False)
+        self.respond("compare", dict(action="compare", product="RX42", variant="base",
+                                     before="A", after="B", items=[item]))
+        self.app.chat_input[0].set_value("Compare RX42 Base A to B").run()
+        self.assertFalse(self.app.exception or self.app.error)
+        self.assertTrue(any("| grey | grey | Unchanged |" in x.value for x in self.app.markdown))
+        self.assertEqual(sum(x.value == "Colour: grey." for x in self.app.text), 2)

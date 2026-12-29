@@ -58,27 +58,41 @@ def render_changes(result):
     a, b = result["before"], result["after"]
     st.markdown(f"**{result['product']} {result['variant'].title()} · {a} → {b}**")
     changed = [item for item in result["items"] if item["changed"]]
-    st.caption(f"{len(changed)} of {len(result['items'])} properties changed")
-    if not changed:
-        return
+    same = [item for item in result["items"] if not item["changed"]]
+    st.caption(f"{len(changed)} of {len(result['items'])} properties changed · "
+               f"{len(same)} unchanged")
+    st.caption(f"Change = revision {b} minus revision {a}. Values include specified tolerances.")
+    if changed:
+        property_table(changed, a, b)
+    if same:
+        with st.expander(f"Unchanged properties ({len(same)})"):
+            property_table(same, a, b)
+    for group, label in ((changed, "changed"), (same, "unchanged")):
+        if group:
+            with st.expander(f"Source lines for {label} properties"):
+                for item in group:
+                    st.markdown(f"**{item['property']}**")
+                    for side, rev in (("before", a), ("after", b)):
+                        st.caption(f"Revision {rev}")
+                        cite(item[side])
+
+
+def property_table(items, a, b):
     table = [f"| Property | Rev {a} | Rev {b} | Change |", "|---|---|---|---|"]
-    sources = {}
-    for item in changed:
+    for item in items:
         unit = " " + item["unit"] if item["unit"] else ""
         values = []
         for key in ("before", "after"):
             row = item[key]
-            sources[row["requirement_id"]] = row
             tol = " ± " + row["tolerance"] if row["tolerance"] is not None else ""
             values.append(row["value"] + tol + unit)
         delta = item["delta"] + unit if item["delta"] is not None else "Changed"
+        if not item["changed"]:
+            delta = "Unchanged"
         if item["tolerance_changed"]:
             delta += " · tolerance changed"
         table.append(f"| {item['property']} | {values[0]} | {values[1]} | {delta} |")
     st.markdown("\n".join(table))
-    with st.expander("Source lines for changed properties"):
-        for row in sources.values():
-            cite(row)
 
 
 def render_result(action, result):
@@ -135,7 +149,10 @@ def render_turn(question, data, index):
 def show_assistant():
     history = st.session_state.setdefault("assist_history", [])
     st.caption("ENGINEERING KNOWLEDGE ASSISTANT  /  LOCAL")
-    st.title("Ask about a specification")
+    if not history:
+        st.title("Ask about a specification")
+    else:
+        st.subheader("Engineering requests")
     st.write("Include the product, variant and revision in each request. Questions are independent.")
     with st.sidebar:
         st.caption("Up to six requests are kept in this session, including note text.")
@@ -151,7 +168,7 @@ def show_assistant():
                 st.text(example)
                 st.button("Run example", key="run_" + label, use_container_width=True,
                           on_click=st.session_state.update, args=({"assist_example": example},))
-    with st.expander("Supported question formats"):
+    with st.sidebar.expander("Supported question formats"):
         for example in EXAMPLES.values():
             st.text(example)
         st.caption("For reviews, put each statement on its own line with Shift+Enter. "
