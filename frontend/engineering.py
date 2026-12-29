@@ -3,10 +3,24 @@ import json
 import requests
 import streamlit as st
 
+from assistant_view import show_assistant
+
 st.set_page_config(page_title="Engineering Knowledge Assistant", layout="centered")
-st.caption("EXTERIOR TRIM   /   FT17 + TRIM V2   ·   FICTIONAL SPECIFICATIONS")
+with st.sidebar:
+    st.caption("ENGINEERING  /  EXTERIOR TRIM")
+    mode = st.radio("Workspace", ["Assistant", "Check specifications", "Review notes",
+                                  "Compare revisions", "Find evidence"])
+    st.divider()
+    st.markdown("**Specification library**")
+    st.caption("FT17 · Base and Sport · A, B")
+    st.caption("PX21 and RX42 · Base and Sport · A, B, C")
+    st.info("Fictional specifications. Verify against released records before use.")
+
+if mode == "Assistant":
+    show_assistant()
+    st.stop()
+
 st.title("Engineering Knowledge Assistant")
-mode = st.radio("Task", ["Check specifications", "Review notes", "Compare revisions", "Find evidence"], horizontal=True)
 if mode == "Find evidence":
     st.subheader("Find trim requirements")
     st.caption("Trim v2 · Fictional data · Read-only source lookup")

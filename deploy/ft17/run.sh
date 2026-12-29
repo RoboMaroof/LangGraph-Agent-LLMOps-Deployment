@@ -19,7 +19,7 @@ case "${1:-}" in
       test -f "$f"
       cp --parents "$f" "$tmp/api/src/"
     done
-    cp frontend/engineering.py "$tmp/ui/src/"
+    cp frontend/{engineering,assistant_view}.py "$tmp/ui/src/"
     cd "$tmp/api/src/backend"
     for package in app ingestion engineering providers; do touch "$package/__init__.py"; done
     python3 -m compileall -q -b .
