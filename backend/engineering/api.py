@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from app.local_api import router
 from engineering.contracts import Question
+from engineering.dispatch import execution_router
 from engineering.review_api import review_router
 from engineering.routing import preview_router
 from engineering.trim_api import trim_router
@@ -65,7 +66,9 @@ def create_app(factory=LocalStore, *, bypass_no_search=False):
 
     @api.post("/ask")
     def ask(body: Question, request: Request):
-        trace = request.state.trace
+        return run_ask(body, request.state.trace)
+
+    def run_ask(body, trace):
         bypass = bypass_no_search and not needs_search(parse(body.question))
         trace["lock_bypassed"] = bypass
         if bypass:
@@ -83,6 +86,7 @@ def create_app(factory=LocalStore, *, bypass_no_search=False):
         result.update(trace_id=trace["trace_id"], lock_wait_ms=trace["lock_wait_ms"])
         return result
 
+    api.include_router(execution_router(run_ask))
     return api
 
 

@@ -51,10 +51,15 @@ workflow = builder.compile()
 review_router = APIRouter()
 
 
-@review_router.post("/review-notes")
-def review_notes(snapshot: Snapshot):
+def run_review(snapshot: Snapshot):
     with tracing_context(enabled=False):
         state = workflow.invoke({"lines": snapshot.lines})
     result = dict(state["result"], flagged_lines=state["flagged"], trace_id=uuid4().hex)
-    return JSONResponse(result, status_code=503 if result["reason"] == "inference_failed" else 200,
+    return result, 503 if result["reason"] == "inference_failed" else 200
+
+
+@review_router.post("/review-notes")
+def review_notes(snapshot: Snapshot):
+    result, status = run_review(snapshot)
+    return JSONResponse(result, status_code=status,
                         headers={"Cache-Control": "no-store"})
