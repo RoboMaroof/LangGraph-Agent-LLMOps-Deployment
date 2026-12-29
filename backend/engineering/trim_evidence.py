@@ -2,21 +2,12 @@
 import argparse
 import json
 import re
-from dataclasses import asdict
-from pathlib import Path
+from engineering.trim_revision import DOCS, ReviewRequired, read_revision
 
-from ingestion.local_specs import load_specs
-
-DOCS = Path(__file__).resolve().parents[2] / "examples" / "trim_v2" / "docs"
-# Match source language independently of row ID, line number and question wording.
-PREFIX = {
-    "centre": "At the centre datum, nominal trim-to-fascia clearance is ",
-    "outboard": "At the outboard end, nominal trim-to-fascia clearance is ",
-    "finish": "Visible face texture: ",
-    "polymer": "Moulding substrate shall use polymer grade ",
-    "rib": "Backside reinforcement ribs have nominal wall thickness ",
-    "clips": "The assembly uses ",
-    "gloss": "Visible surface gloss target is ",
+PROPERTIES = {
+    "centre": "Centre clearance", "outboard": "Outboard clearance",
+    "finish": "Colour", "polymer": "Polymer grade", "rib": "Rib thickness",
+    "clips": "Retaining clips", "gloss": "Gloss at 60°",
 }
 ALIASES = {
     "centre": "centre gap|center gap|centre clearance|middle clearance|middle gap",
@@ -41,7 +32,7 @@ def stop(status, reason):
     return {"status": status, "reason": reason, "evidence": []}
 
 
-def lookup(question, folder=DOCS):
+def plan(question):
     """Allow one varying scope dimension and at most six field lookups."""
     if not isinstance(question, str) or not question.strip() or len(question) > 512:
         return stop("clarify", HELP)
@@ -75,27 +66,32 @@ def lookup(question, folder=DOCS):
                 revisions = [chr(i) for i in range(ord(a), ord(b) + step, step)]
     if len(variants) * len(revisions) * len(fields) > 6:
         return stop("clarify", "Request at most six combinations of scope and field.")
-    docs = load_specs(folder)
+    # Trim v2 fixes C as current. read_revision checks the header against this rule.
+    return dict(status="ready", product=product, variants=variants,
+                revisions=["C"] if current else revisions, fields=fields)
+
+
+def collect(request, folder=DOCS):
+    """Read only scopes returned by plan. Withhold the entire result on source failure."""
+    product = request["product"]
     evidence = []
-    for v in variants:
-        subset = [d for d in docs if (d.product, d.variant) == (product, v)]
-        if current:
-            revisions = sorted({d.revision for d in subset if d.status == "current"})
-            if len(revisions) != 1:
-                return stop("unavailable", "Cannot identify one current revision.")
-        for rev in revisions:
-            rows = [d for d in subset if d.revision == rev]
-            if len({(d.source, d.status) for d in rows}) != 1:
-                return stop("unavailable", "Missing or conflicting specification.")
-            for field in fields:
-                hits = [d for d in rows if d.text.startswith(PREFIX[field])]
-                if field == "clips":
-                    hits = [d for d in hits if d.text.endswith(" retaining clips.")]
-                if len(hits) != 1:
-                    return stop("unavailable", f"Missing or conflicting evidence for {field}.")
-                d = hits[0]
-                evidence.append(dict(field=field, **asdict(d)))
+    try:
+        for variant in request["variants"]:
+            for revision in request["revisions"]:
+                rows = read_revision(folder, product, variant, revision)
+                for field in request["fields"]:
+                    row = rows[PROPERTIES[field]]
+                    evidence.append(dict(field=field, product=product, variant=variant,
+                                         revision=revision, **{key: row[key] for key in
+                                         ("requirement_id", "source", "line", "status", "text")}))
+    except ReviewRequired as exc:
+        return stop("unavailable", str(exc))
     return {"status": "evidence", "evidence": evidence}
+
+
+def lookup(question, folder=DOCS):
+    request = plan(question)
+    return collect(request, folder) if request["status"] == "ready" else request
 
 
 if __name__ == "__main__":

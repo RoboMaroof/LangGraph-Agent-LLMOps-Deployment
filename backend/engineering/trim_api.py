@@ -2,8 +2,9 @@
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
+from engineering.trim_graph import run_evidence
 from engineering.trim_revision import compare
 
 trim_router = APIRouter()
@@ -22,3 +23,13 @@ def compare_revisions(request: ComparisonRequest):
     if request.before == request.after:
         raise HTTPException(422, "Select different revisions.")
     return compare(**request.model_dump())
+
+
+class EvidenceRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    question: str = Field(min_length=1, max_length=512, strict=True)
+
+
+@trim_router.post("/trim-evidence")
+def trim_evidence(request: EvidenceRequest):
+    return run_evidence(request.question)

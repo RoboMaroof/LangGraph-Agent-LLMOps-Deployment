@@ -48,12 +48,13 @@ class TrimEvidence(unittest.TestCase):
 
     def test_no_partial_evidence(self):
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "doc.txt"
+            path = Path(folder) / "RX42-base-A.txt"
             for count in (0, 2):
-                path.write_text("RX42 | base | A | historical\n"
-                                "[RX42-base-A-51] The assembly uses 4 retaining clips.\n" +
-                                "".join(f"[RX42-base-A-{i}] Visible surface gloss target is 7 GU at 60 degrees.\n"
-                                        for i in range(count)))
+                lines = (DOCS / path.name).read_text().splitlines()
+                gloss = lines.pop()
+                if count:
+                    lines.extend([gloss, gloss.replace("-07]", "-08]")])
+                path.write_text("\n".join(lines))
                 result = lookup("RX42 Base A clips and gloss", path.parent)
                 self.assertEqual(result["status"], "unavailable")
                 self.assertEqual(result["evidence"], [])

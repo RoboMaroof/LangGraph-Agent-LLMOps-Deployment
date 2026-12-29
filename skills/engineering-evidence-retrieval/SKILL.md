@@ -25,6 +25,10 @@ For evidence, quote each text with its requirement ID, source, line, revision an
 For clarify, ask for the missing detail. For unsupported or unavailable, report the reason.
 If loading fails, report a source error. Never guess a value or approve a change.
 
-This controlled lookup assumes the trim v2 sentence templates. It selects exact source
-prefixes and does no semantic ranking, numerical calculation or model generation.
-It does not support arbitrary prose. A command must be invoked explicitly.
+The Find evidence view calls POST /trim-evidence with one JSON string field named
+question. The graph interprets the request and reads specifications only for valid
+plans. Check status even on HTTP 200. Invalid request bodies return HTTP 422.
+
+This controlled lookup uses the full trim v2 revision validator. Revision C must
+be marked current. Missing or malformed properties in any requested specification
+withhold all evidence. The tool does no semantic ranking, calculation or generation.

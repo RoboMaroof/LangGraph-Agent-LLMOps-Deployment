@@ -6,7 +6,47 @@ import streamlit as st
 st.set_page_config(page_title="Engineering Knowledge Assistant", layout="centered")
 st.caption("EXTERIOR TRIM   /   FT17 + TRIM V2   ·   FICTIONAL SPECIFICATIONS")
 st.title("Engineering Knowledge Assistant")
-mode = st.radio("Task", ["Check specifications", "Review notes", "Compare revisions"], horizontal=True)
+mode = st.radio("Task", ["Check specifications", "Review notes", "Compare revisions", "Find evidence"], horizontal=True)
+if mode == "Find evidence":
+    st.subheader("Find trim requirements")
+    st.caption("Trim v2 · Fictional data · Read-only source lookup")
+    st.write("Enter product, variant, revision and fields in that order.")
+    st.caption("PX21 or RX42 · Base, Sport or both variants · A, B, C or current")
+    st.caption("Fields include centre gap, outboard gap, colour, texture, polymer grade, "
+               "rib thickness, clip count and gloss. Use up to six scope and field combinations.")
+    examples = ["RX42 Base rev A, centre gap and gloss", "PX21 Sport C through A clips",
+                "RX42 both variants current polymer grade"]
+    example = st.selectbox("Example", examples)
+    question = st.text_input("Evidence request", value=example, max_chars=512,
+                             key="trim_query_" + str(examples.index(example))).strip()
+    if st.button("Find evidence", type="primary", disabled=not question):
+        st.session_state.pop("trim_lookup", None)
+        try:
+            response = requests.post("http://127.0.0.1:8000/trim-evidence",
+                                     json={"question": question}, timeout=10)
+            response.raise_for_status()
+            st.session_state["trim_lookup"] = (question, response.json())
+        except (requests.RequestException, ValueError):
+            st.error("Evidence lookup failed. Check the API and retry.")
+            st.stop()
+    saved = st.session_state.get("trim_lookup")
+    if not saved or saved[0] != question:
+        st.stop()
+    report = saved[1]
+    if report["status"] != "evidence":
+        st.warning(report["reason"])
+        st.stop()
+    st.caption(f"{len(report['evidence'])} source lines in request order")
+    for row in report["evidence"]:
+        st.markdown(f"**{row['product']} {row['variant'].title()} · Revision {row['revision']}**"
+                    f" · {row['status']}")
+        st.write(row["text"])
+        st.caption(f"{row['requirement_id']} · {row['source']} · line {row['line']}")
+    st.download_button("Download evidence", json.dumps(dict(question=question, **report),
+                       indent=2, ensure_ascii=False), file_name="trim-evidence.json",
+                       mime="application/json")
+    st.stop()
+
 if mode == "Compare revisions":
     st.subheader("Compare trim revisions")
     st.caption("Trim v2 · Full specification comparison · Fictional evaluation data")

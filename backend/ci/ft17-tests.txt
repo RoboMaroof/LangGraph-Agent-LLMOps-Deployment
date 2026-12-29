@@ -50,3 +50,4 @@ tests/test_plan_dataset_v2.py
 tests/test_trim_cpu.py
 tests/test_trim_frozen.py
 tests/test_trim_evidence.py
+tests/test_trim_graph.py
