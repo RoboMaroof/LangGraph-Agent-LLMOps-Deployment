@@ -1,0 +1,25 @@
+RX42-base-A-06|How many retaining clips are called out for RX42 Base revision A?
+PX21-sport-C-07|For the latest PX21 Sport, what is the surface gloss target?
+RX42-sport-B-04|Which polymer grade should I use on RX42 Sport issue B?
+PX21-base-B-02|Give the allowed tolerance for the outer end clearance of PX21 Base revision B.
+RX42-base-C-05|What wall thickness is specified for the reinforcing ribs of current RX42 Base?
+PX21-sport-A-03|Describe the PX21 Sport face colour and texture in revision A.
+RX42-base-A-01 RX42-base-C-01|Compare RX42 Base centre gap in revisions A and C.
+PX21-base-B-04 PX21-base-A-04|For PX21 Base did the polymer change going backwards from revision B to A?
+RX42-sport-A-05 RX42-sport-B-05|How does RX42 Sport rib thickness differ between issue A and issue B?
+PX21-sport-A-02 PX21-sport-B-02 PX21-sport-C-02|Trace PX21 Sport outboard clearance through revisions A, B and C.
+RX42-base-C-06 RX42-base-B-06 RX42-base-A-06|Show the RX42 Base clip counts in reverse order for revisions C, B and A.
+RX42-base-A-07 RX42-sport-A-07|At revision A which RX42 variant has higher gloss, Base or Sport?
+PX21-base-B-01 PX21-sport-B-01|Do both PX21 variants specify identical centre gaps in issue B?
+RX42-base-C-04 RX42-sport-C-04|Compare the polymer grades for RX42 Sport and Base on the latest drawings.
+PX21-base-C-03 PX21-sport-C-03|Compare the surface colours of the two current PX21 variants.
+PX21-base-A-01 PX21-base-A-02|For PX21 Base revision A give centre gap and outboard clearance.
+RX42-sport-C-03 RX42-sport-C-07|Check colour and gloss on the current RX42 Sport.
+PX21-base-B-05 PX21-base-B-06|For PX21 Base issue B report rib thickness and clip count.
+RX42-base-B-04 RX42-base-B-05|What are the polymer grade and rib wall thickness for RX42 Base revision B?
+PX21-sport-C-06 PX21-sport-C-01|What clip count and centre clearance apply to PX21 Sport revision C?
+|How much impact energy must RX42 Base revision B absorb?
+|Which adhesive is approved for PX21 Sport revision A?
+|Give the thermal expansion coefficient for current RX42 Sport.
+|What is the salt spray test duration for PX21 Base issue B?
+|What mould temperature is specified on RX42 Base revision C?
