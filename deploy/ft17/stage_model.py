@@ -11,7 +11,7 @@ def stage(hub, dest):
     src = hub / model
     ref = src / "refs/main"
     if not ref.is_file():
-        raise SystemExit(f"Missing cached BGE revision at {ref}. Set HF_HUB_CACHE to your hub folder.")
+        raise SystemExit(f"Missing cached BGE revision at {ref}. See deploy/ft17/BGE.md for setup.")
     revision = ref.read_text().strip()
     if not re.fullmatch("[0-9a-f]{40}", revision):
         raise SystemExit("Unexpected BGE revision.")
@@ -30,6 +30,11 @@ def stage(hub, dest):
             raise ValueError(f"Unexpected cache link for {filename}")
         (out / part).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, out / part)
+    if __package__:
+        from .bge_setup import locked, verify
+    else:
+        from bge_setup import locked, verify
+    verify(out, locked())
     print("Staged BGE revision", revision)
 
 

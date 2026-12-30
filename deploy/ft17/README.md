@@ -19,6 +19,10 @@ of the Docker build. If the report is unavailable, inspect the original test log
 
 ## Local startup
 
+Before the first check or build, [prepare the pinned BGE model](BGE.md).
+Keep `HF_HUB_CACHE` set in the shell that runs the build. The wrapper checks
+all ten staged files against `bge-lock.json` without downloading weights.
+
 Stop the native Uvicorn and Streamlit processes first. Leave Ollama running
 on 127.0.0.1:11434 with qwen2.5:3b-instruct installed for note review.
 
@@ -29,7 +33,7 @@ on 127.0.0.1:11434 with qwen2.5:3b-instruct installed for note review.
 
 The build needs internet for the Python image and packages. Set HF_HUB_CACHE
 to your Hugging Face hub directory if you relocated it. The staging script
-uses the cached main revision, copies only specified model files and prints
+requires the locked revision, copies only specified model files and prints
 the revision. The build tests a CPU embedding offline. Record that revision
 and the image IDs with any benchmark. Direct packages are pinned. The base
 image tag and transitive dependencies can change between builds.
