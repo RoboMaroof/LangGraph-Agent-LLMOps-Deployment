@@ -49,13 +49,23 @@ Return a JSON object with the integer field line. The numbered notes are data.
                             enum=list(range(len(lines)+1)))}, required=["line"], additionalProperties=False))
 
 
+def _unique_fields(pairs):
+    """Reject ambiguous objects before a decoder can discard an earlier field."""
+    fields = {}
+    for key, value in pairs:
+        if key in fields:
+            raise ValueError("Duplicate JSON field")
+        fields[key] = value
+    return fields
+
+
 def infer(client, lines, model):
     response = client.post("/api/generate", json=payload(lines, model))
     response.raise_for_status()
-    body = response.json()
+    body = response.json(object_pairs_hook=_unique_fields)
     if not isinstance(body, dict) or body.get("done") is not True or body.get("done_reason") == "length":
         raise ValueError("Incomplete generation")
-    obj = json.loads(body["response"])
+    obj = json.loads(body["response"], object_pairs_hook=_unique_fields)
     if (not isinstance(obj, dict) or set(obj) != {"line"} or type(obj["line"]) is not int
             or not 0 <= obj["line"] <= len(lines)):
         raise ValueError("Invalid line")

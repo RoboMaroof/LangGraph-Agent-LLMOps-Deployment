@@ -55,3 +55,4 @@ tests/test_routing.py
 tests/test_dispatch.py
 tests/test_ft17_options.py
 tests/test_lock_trial.py
+tests/test_ft17_recovery.py
