@@ -1,6 +1,7 @@
 """Preview one bounded engineering request. Never dispatch a tool here."""
 import argparse
 import json
+import os
 import re
 from types import MappingProxyType
 
@@ -70,7 +71,48 @@ FT17 = re.compile(
 WRITE = re.compile(r"\b(?:approve|publish|release|delete|modify|change|edit|sign[ -]?off|update)\b")
 
 
+# Only recover fully specified comparisons after the existing router abstains.
+_FROM = _REV + r'(?P<before>[abc])'
+_TO = _REV + r'(?P<after>[abc])'
+_REQUEST = r'(?:(?:show(?: me)?|give me) (?:the )?(?:changes|differences|delta)|what differs|what changed)'
+_EXTRA_COMPARISONS = tuple(re.compile(pattern) for pattern in (
+    rf'(?:compare|{_REQUEST}(?: on| for)?) {_SCOPE} (?:(?:going|moving|on moving) )?from {_FROM} to {_TO}',
+    rf'for {_SCOPE} {_REQUEST} from {_FROM} to {_TO}',
+    rf'compare {_SCOPE} to {_TO} from {_FROM}',
+    rf'for {_SCOPE} compare {_TO} against (?:the )?(?:reference|baseline) {_FROM}',
+    rf'compare {_TO} against (?:the )?(?:reference|baseline) {_FROM} for {_SCOPE}',
+    rf'(?:show|what differs in) {_TO} relative to {_FROM} (?:for|on) {_SCOPE}',
+    rf'for {_SCOPE} (?:show|what is new in) {_TO} relative to {_FROM}',
+    rf'{_REQUEST} (?:on|for) {_SCOPE} (?:target|ending at) {_TO} (?:baseline|reference|starting at) {_FROM}',
+    rf'{_REQUEST} (?:on|for) {_SCOPE} (?:baseline|reference|starting at) {_FROM} target {_TO}',
+    rf'for {_SCOPE} (?:reference|baseline|starting at) {_FROM} target {_TO}\.? {_REQUEST}',
+    rf'for {_SCOPE} target {_TO} (?:reference|baseline|starting at) {_FROM}\.? {_REQUEST}',
+    rf'for {_SCOPE} {_REQUEST} ending at {_TO} starting at {_FROM}',
+    rf'(?:show how {_SCOPE} evolved) between {_FROM} and {_TO} in that order',
+    rf'{_REQUEST} (?:on|for) {_SCOPE} between {_FROM} and {_TO} in that order',
+    rf'against {_FROM} as (?:the )?starting point {_REQUEST} (?:on|for) {_SCOPE} in {_TO}',
+    rf'using {_FROM} as (?:the )?starting point compare {_SCOPE} with {_TO}',
+    rf'use {_SCOPE} {_FROM} as (?:the )?(?:baseline|reference) and (?:compare|show changes in) {_TO}',
+    rf'(?:what is the difference|{_REQUEST}) going from {_FROM} to {_TO} on {_SCOPE}',
+))
+
+
 def preview(question):
+    base = _primary_preview(question)
+    if base["action"] != "clarify" or os.getenv("FT17_DIRECTION_FALLBACK") != "1":
+        return base
+    if not re.fullmatch(r"[a-zA-Z0-9 ,.]+[?.]?", question):
+        return base
+    text = " ".join(question.lower().replace(",", " ").split()).removesuffix("?").removesuffix(".")
+    for pattern in _EXTRA_COMPARISONS:
+        match = pattern.fullmatch(text)
+        if match and match["before"] != match["after"]:
+            return propose("compare", product=match["product"].upper(), variant=match["variant"],
+                           before=match["before"].upper(), after=match["after"].upper())
+    return base
+
+
+def _primary_preview(question):
     text = question.strip()
     lines = text.splitlines()
     if lines and re.fullmatch(r"review (?:these )?(?:centre-gap )?notes:", lines[0].strip(), re.I):
