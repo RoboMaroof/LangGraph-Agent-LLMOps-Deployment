@@ -40,9 +40,28 @@ def propose(action, **values):
     return dict(action=action, endpoint=path, arguments=args, executed=False)
 
 
-COMPARE = re.compile(
-    r"(?:compare|what changed (?:on|for)) (px21|rx42) (base|sport) "
-    r"(?:from )?(?:rev(?:ision)?\.? )?([a-z]) (?:to|→) (?:rev(?:ision)?\.? )?([a-z])")
+# Roles determine direction even when the destination appears first.
+_SCOPE = r"(?P<product>px21|rx42) (?P<variant>base|sport)"
+_REV = r"(?:(?:rev(?:ision)?\.?|issue) )?"
+_START = _REV + r"(?P<before>[a-z])"
+_END = _REV + r"(?P<after>[a-z])"
+COMPARISONS = tuple(re.compile(pattern) for pattern in (
+    rf"(?:compare|what changed (?:on|for)) {_SCOPE} (?:from )?{_START} (?:to|→) {_END}",
+    rf"starting (?:with|at) {_START} (?:of|for) {_SCOPE},? "
+    rf"(?:list|show) (?:the )?differences when moving to {_END}",
+    rf"what changed in {_END} compared (?:with|to) (?:the )?reference {_START} for {_SCOPE}",
+    rf"for {_SCOPE},? (?:show|give) (?:the )?delta ending at {_END},? starting at {_START}",
+))
+
+
+def comparison_roles(question):
+    for pattern in COMPARISONS:
+        match = pattern.fullmatch(question)
+        if match:
+            return match.group("product", "variant", "before", "after")
+    return None
+
+
 FT17 = re.compile(
     r"(?:(?:what is|show|give me|compare) (?:the )?)?"
     r"(?:(current|latest) )?ft17 (base|sport|base and sport|sport and base) "
@@ -67,8 +86,8 @@ def preview(question):
         return stop("clarify", "Submit one unambiguous request.")
     if len(set(re.findall(r"\b[a-z]{2}\d+\b", q))) > 1:
         return stop("unsupported", "Use one product per request.")
-    if match := COMPARE.fullmatch(q):
-        product, variant, a, b = match.groups()
+    if roles := comparison_roles(q):
+        product, variant, a, b = roles
         if a not in "abc" or b not in "abc":
             return stop("unsupported", "Trim revisions are A, B and C.")
         if a == b:

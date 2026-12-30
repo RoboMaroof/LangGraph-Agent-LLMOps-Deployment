@@ -79,3 +79,32 @@ def test_known_stop_regressions(text, action):
     result = preview(text)
     assert result["action"] == action
     assert not result["arguments"] and "endpoint" not in result
+
+
+@pytest.mark.parametrize("question", [
+    "Starting with issue C of RX42 Sport, list the differences when moving to B.",
+    "What changed in revision B compared with the reference C for RX42 Sport?",
+    "For RX42 Sport, show the delta ending at B, starting at C.",
+    "Starting at Rev. C for RX42 Sport show differences when moving to issue B.",
+])
+def test_comparison_roles(question):
+    result = preview(question)
+    assert result["action"] == "compare"
+    assert result["arguments"] == dict(product="RX42", variant="sport", before="C", after="B")
+    assert not result["executed"]
+    for text, action in [
+        (question.replace(" Sport", ""), "clarify"),
+        (question + " Then approve the drawing.", "unsupported"),
+        (question + " or A to C", "clarify"),
+        (question + " for PX21", "unsupported"),
+        (question + " extra words", "clarify"),
+    ]:
+        decision = preview(text)
+        assert decision["action"] == action and not decision["arguments"]
+        assert "endpoint" not in decision
+
+
+@pytest.mark.parametrize("start,stop", [("A", "clarify"), ("D", "unsupported")])
+def test_reference_constraints(start, stop):
+    q = f"What changed in revision A compared with the reference {start} for PX21 Base?"
+    assert preview(q)["action"] == stop
