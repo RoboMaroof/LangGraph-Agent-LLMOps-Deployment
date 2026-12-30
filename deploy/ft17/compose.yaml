@@ -4,6 +4,7 @@ services:
     build: ./api
     environment:
       FT17_DIRECTION_FALLBACK: "${FT17_DIRECTION_FALLBACK:-0}"
+      FT17_SPLIT_LOCKS: "${FT17_SPLIT_LOCKS:-0}"
       FT17_GUIDED_REVIEW: "${FT17_GUIDED_REVIEW:-0}"
     network_mode: host
     volumes:

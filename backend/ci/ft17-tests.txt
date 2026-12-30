@@ -54,3 +54,4 @@ tests/test_trim_graph.py
 tests/test_routing.py
 tests/test_dispatch.py
 tests/test_ft17_options.py
+tests/test_lock_trial.py

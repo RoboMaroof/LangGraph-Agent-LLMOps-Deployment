@@ -1,9 +1,8 @@
 """Route an original request to at most one existing engineering capability."""
 from time import perf_counter
 from typing import TypedDict
-from uuid import uuid4
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from langgraph.graph import END, START, StateGraph
 from langsmith import tracing_context
@@ -62,9 +61,10 @@ def execution_router(run_ask):
     router = APIRouter()
 
     @router.post("/assist")
-    def assist(body: Preview):
+    def assist(body: Preview, request: Request):
         started = perf_counter()
-        trace_id = uuid4().hex
+        trace = request.state.trace
+        trace_id = trace["trace_id"]
         headers = {"Cache-Control": "no-store", "X-Trace-ID": trace_id}
         try:
             with tracing_context(enabled=False):
@@ -72,12 +72,23 @@ def execution_router(run_ask):
             decision = state["decision"]
             action = decision["action"]
             executed = "result" in state
+            # Explicit allowlist. Never log questions, model text, arguments or evidence.
+            trace.update(action=action, executed=executed)
+            result = state.get("result") or {}
+            if action == "ask":
+                trace.update(lock_wait_ms=result["lock_wait_ms"], nodes=result["node_timings"],
+                             graph_ms=result["elapsed_ms"], searches=result["graph_searches"],
+                             evidence_count=len(result["evidence"]))
+            elif action == "review":
+                trace["model_ms"] = [c["elapsed_ms"] for c in result.get("checks", [])]
+                trace["review_reason"] = result["reason"]
             response = dict(trace_id=trace_id, action=action, executed=executed,
                             steps=["route", action] if executed else ["route"],
                             elapsed_ms=round(1000 * (perf_counter() - started), 2),
                             result=state.get("result"), reason=decision.get("reason"))
             return JSONResponse(response, status_code=state.get("status_code", 200), headers=headers)
-        except Exception:
+        except Exception as exc:
+            trace["error_type"] = type(exc).__name__
             # Never include raw note text, local paths or model errors in a failure.
             return JSONResponse({"trace_id": trace_id, "detail": "Engineering request failed."},
                                 status_code=500, headers=headers)

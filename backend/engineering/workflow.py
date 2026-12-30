@@ -1,5 +1,6 @@
 """LangGraph workflow for the FT17 application."""
 from contextlib import closing
+from threading import Lock
 from time import perf_counter
 from typing import TypedDict
 
@@ -38,19 +39,27 @@ def needs_search(plan):
             and plan.period != "unspecified" and len(plan.targets()) <= 2)
 
 
-def timed(fn):
+def timed(fn, lock=None):
     """Keep repeated retrieval calls separate and scoped to one invocation."""
     def run(state):
         start = perf_counter()
-        update = fn(state)
+        wait = None
+        if lock is None:
+            update = fn(state)
+        else:
+            with lock:
+                wait = round(1000 * (perf_counter() - start), 4)
+                update = fn(state)
         ms = round(1000 * (perf_counter() - start), 4)
         span = {"node": fn.__name__, "ms": ms}
+        if wait is not None:
+            span["wait_ms"] = wait  # Included in ms. Do not add it twice.
         update["timings"] = state.get("timings", []) + [span]
         return update
     return run
 
 
-def build(store):
+def build(store, *, split_locks=False):
     def interpret(s):
         return {"plan": parse(s["question"]), "batches": [], "steps": ["interpret"]}
 
@@ -68,8 +77,10 @@ def build(store):
         return {"result": result, "steps": s["steps"] + ["resolve", result["action"]]}
 
     graph = StateGraph(State)
+    # Separate read-only resources. Never overlap two uses of the same one.
+    guards = {embed: Lock(), retrieve: Lock()} if split_locks else {}
     for fn in (interpret, embed, retrieve, resolve):
-        graph.add_node(fn.__name__, timed(fn))
+        graph.add_node(fn.__name__, timed(fn, guards.get(fn)))
     graph.add_edge(START, "interpret")
     graph.add_conditional_edges("interpret", lambda s: needs_search(s["plan"]),
                                 {True: "embed", False: "resolve"})
@@ -82,8 +93,8 @@ def build(store):
 
 
 class GraphAssistant:
-    def __init__(self, store):
-        self.graph = build(store)
+    def __init__(self, store, *, split_locks=False):
+        self.graph = build(store, split_locks=split_locks)
 
     def ask(self, question):
         started = perf_counter()

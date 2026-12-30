@@ -5,6 +5,7 @@ from uuid import uuid4
 from datetime import datetime, timezone
 import json
 import logging
+import os
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
@@ -22,14 +23,16 @@ from engineering.store import LocalStore
 logger = logging.getLogger("uvicorn.error.ft17")
 
 
-def create_app(factory=LocalStore, *, bypass_no_search=False):
+def create_app(factory=LocalStore, *, bypass_no_search=False, split_locks=None):
+    if split_locks is None:
+        split_locks = os.getenv("FT17_SPLIT_LOCKS") == "1"
     lock = Lock()
 
     @asynccontextmanager
     async def lifespan(app):
         store = factory()
         try:
-            app.state.assistant = GraphAssistant(store)
+            app.state.assistant = GraphAssistant(store, split_locks=True) if split_locks else GraphAssistant(store)
             if bypass_no_search:
                 # A separate graph has no access to the encoder or database.
                 app.state.no_search = GraphAssistant(None)
@@ -44,11 +47,12 @@ def create_app(factory=LocalStore, *, bypass_no_search=False):
     api.include_router(preview_router)
 
     @api.middleware("http")
-    async def trace_ask(request, call_next):
-        if request.method != "POST" or request.url.path != "/ask":
+    async def trace_engineering(request, call_next):
+        if request.method != "POST" or request.url.path not in ("/ask", "/assist"):
             return await call_next(request)
         start = perf_counter()
-        record = {"event": "ft17.ask", "trace_id": uuid4().hex,
+        record = {"event": "ft17." + request.url.path[1:], "trace_id": uuid4().hex,
+                  "lock_mode": "split" if split_locks else "global",
                   "timestamp": datetime.now(timezone.utc).isoformat(), "status": 500}
         request.state.trace = record
         try:
@@ -74,6 +78,11 @@ def create_app(factory=LocalStore, *, bypass_no_search=False):
         if bypass:
             trace["lock_wait_ms"] = 0.0
             result = api.state.no_search.ask(body.question)
+        elif split_locks:
+            result = api.state.assistant.ask(body.question)
+            trace["lock_wait_ms"] = round(sum(
+                span.get("wait_ms", 0.0) for span in result["node_timings"]
+            ), 3)
         else:
             start = perf_counter()
             with lock:
