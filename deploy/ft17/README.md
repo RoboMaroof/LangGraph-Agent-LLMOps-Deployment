@@ -1,5 +1,7 @@
 # FT17 local Docker pilot
 
+[Architecture, routing and failure handling](../../docs/ft17-assistant-architecture.md)
+
 For a guided demo, see the [three-minute walkthrough](WALKTHROUGH.md).
 
 Run from the repository root on Linux with Docker Engine and Compose v2.
