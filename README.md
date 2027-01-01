@@ -7,9 +7,9 @@ Streamlit and an embedded Qdrant index.
 
 [Run locally](deploy/ft17/README.md) · [Walkthrough script](deploy/ft17/WALKTHROUGH.md) · [Architecture](docs/ft17-assistant-architecture.md) · [Benchmarks](docs/benchmarks/ft17-performance.md) · [Limitations](docs/ft17-limitations.md)
 
-**[Watch the 59-second demo](docs/media/FT17-Portfolio.mp4)** · See how reversing
-the revision order changes the sign of a measurement and why the assistant
-withholds a suggestion when Qwen changes its selection.
+![59-second demo showing source-backed answers, opposite RX42 clearance changes and a withheld Qwen suggestion](docs/media/FT17-Demo.gif)
+
+[Download the 1080p MP4](docs/media/FT17-Portfolio.mp4?raw=true) · 59 seconds, silent with captions
 
 ## Why revision order matters
 
