@@ -1,0 +1,9 @@
+RX42 | base | B | historical
+# Fictional exterior trim. For retrieval evaluation only.
+[RX42-base-B-01] At the centre datum, nominal trim-to-fascia clearance is 3.0 mm ± 0.4 mm.
+[RX42-base-B-02] At the outboard end, nominal trim-to-fascia clearance is 1.5 mm ± 0.3 mm.
+[RX42-base-B-03] Visible face texture: coarse grain. Colour: grey.
+[RX42-base-B-04] Moulding substrate shall use polymer grade RX-20.
+[RX42-base-B-05] Backside reinforcement ribs have nominal wall thickness 1.6 mm.
+[RX42-base-B-06] The assembly uses 4 retaining clips.
+[RX42-base-B-07] Visible surface gloss target is 8 GU at 60 degrees.

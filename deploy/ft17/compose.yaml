@@ -1,0 +1,26 @@
+services:
+  api:
+    image: ft17-local-api:v1
+    build: ./api
+    environment:
+      FT17_DIRECTION_FALLBACK: "${FT17_DIRECTION_FALLBACK:-0}"
+      FT17_SPLIT_LOCKS: "${FT17_SPLIT_LOCKS:-0}"
+      FT17_GUIDED_REVIEW: "${FT17_GUIDED_REVIEW:-0}"
+    network_mode: host
+    volumes:
+      - index:/home/ft17/.local/share/ft17-pilot
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health',timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 45s
+  ui:
+    image: ft17-local-ui:v1
+    build: ./ui
+    network_mode: host
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  index:

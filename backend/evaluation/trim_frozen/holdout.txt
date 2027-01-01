@@ -1,0 +1,20 @@
+PX21-base-A-06|How many clips does PX21 Base require at revision A?|I'm ordering retainers for PX21 Base rev. a. How many go on one assembly?
+RX42-sport-B-03|What colour and texture are specified for RX42 Sport revision B?|For the B issue of RX42 Sport, describe the grain and shade of the visible face.
+PX21-sport-C-02|Give the outboard clearance and tolerance for PX21 Sport revision C.|How much room do I allow at the far end of the latest PX21 Sport, including the plus/minus?
+RX42-base-A-04|Which polymer grade is required on RX42 Base issue A?|What's the resin designation on RX42 Base drawing A?
+PX21-base-A-01 PX21-sport-A-01|Compare centre gaps for PX21 Base and Sport revision A.|At issue A do both PX21 variants have the same gap in the middle?
+RX42-base-B-07 RX42-sport-B-07|Compare gloss on RX42 Sport and Base revision B.|Which RX42 version has the higher sheen in rev b, Sport or Base?
+PX21-base-B-06 PX21-sport-B-06|Compare clip counts across PX21 Base and Sport at revision B.|How many fasteners per part on the two PX21 variants at issue B?
+RX42-base-C-02 RX42-sport-C-02|Compare current RX42 Base and Sport outboard clearances.|On the newest RX42 drawing C, how much space at the outer end for each of Base and Sport?
+RX42-base-A-05 RX42-base-C-05|Compare the rib thickness on RX42 Base between revisions A and C.|RX42 Base, going back from rev c to rev a, do the stiffening walls get thinner?
+PX21-sport-B-03 PX21-sport-C-03|Did the face colour of PX21 Sport change between B and C?|Is the latest PX21 Sport the same shade as the one on drawing B?
+RX42-sport-A-06 RX42-sport-B-06 RX42-sport-C-06|Trace RX42 Sport retaining clips through revisions A, B and C.|List the fastener quantity for every RX42 Sport issue from A through C.
+PX21-base-A-04 PX21-base-B-04 PX21-base-C-04|List the polymer grades for PX21 Base revisions C, B and A.|PX21 Base resin history in reverse, including every release from C through A.
+RX42-sport-A-04 RX42-sport-A-07|What polymer grade and gloss are specified for RX42 Sport revision A?|RX42 Sport rev a, what resin do we mould and what sheen should we aim for?
+PX21-base-B-01 PX21-base-B-03|For PX21 Base revision B, give the centre clearance and colour.|On the B drawing of PX21 Base I need the middle gap and the visible shade.
+RX42-base-C-05 RX42-base-C-02|Give rib thickness and outboard clearance for RX42 Base revision C.|On current RX42 Base, what are the reinforcing wall dimension and gap at the far end?
+PX21-sport-A-06 PX21-sport-A-04|Give the clip count and polymer for PX21 Sport issue A.|What resin and how many retainers for the first PX21 Sport release A?
+RX42-base-A-01 RX42-base-A-07|Give the centre gap and gloss for RX42 Base revision A.|RX42 Base rev. a, I need the middle clearance and 60 degree finish reading.
+PX21-sport-B-02 PX21-sport-B-05|What are the outboard clearance and rib thickness for PX21 Sport revision B?|How much room at the far end and how thick are the rear supports on PX21 Sport issue B?
+PX21-base-C-01 PX21-base-C-04 PX21-base-C-06|List centre gap, polymer grade and clip count for PX21 Base revision C.|For current PX21 Base give the middle gap, resin and number of fasteners.
+RX42-sport-B-02 RX42-sport-B-03 RX42-sport-B-07|Give outboard clearance, colour and gloss for RX42 Sport revision B.|RX42 Sport rev b, what far end gap, shade and sheen are expected?

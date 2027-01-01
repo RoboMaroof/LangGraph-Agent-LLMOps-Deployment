@@ -1,0 +1,9 @@
+# Direct dependencies for the offline FT17 tests, separate from the runtime environment.
+langgraph==0.4.3
+langchain-core==0.3.59
+langsmith==0.3.42
+fastapi==0.115.12
+httpx==0.28.1
+numpy==1.26.4
+pytest==8.3.5
+qdrant-client==1.14.2

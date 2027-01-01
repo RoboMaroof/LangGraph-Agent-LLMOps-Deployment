@@ -1,0 +1,9 @@
+PX21 | base | C | current
+# Fictional exterior trim. For retrieval evaluation only.
+[PX21-base-C-01] At the centre datum, nominal trim-to-fascia clearance is 3.0 mm ± 0.4 mm.
+[PX21-base-C-02] At the outboard end, nominal trim-to-fascia clearance is 2.5 mm ± 0.3 mm.
+[PX21-base-C-03] Visible face texture: fine grain. Colour: graphite.
+[PX21-base-C-04] Moulding substrate shall use polymer grade PX-12.
+[PX21-base-C-05] Backside reinforcement ribs have nominal wall thickness 1.6 mm.
+[PX21-base-C-06] The assembly uses 6 retaining clips.
+[PX21-base-C-07] Visible surface gloss target is 7 GU at 60 degrees.

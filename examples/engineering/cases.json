@@ -1,0 +1,60 @@
+[
+  {
+    "question": "Current base nominal gap?",
+    "action": "answer",
+    "expected": "4.0 mm",
+    "evidence": [
+      "FT17-base-B-01"
+    ]
+  },
+  {
+    "question": "How did the base gap change from A to B?",
+    "action": "compare",
+    "expected": "3.0 to 4.0 mm (+1.0 mm), tolerance unchanged at +/- 0.5 mm",
+    "evidence": [
+      "FT17-base-A-01",
+      "FT17-base-B-01"
+    ]
+  },
+  {
+    "question": "Did the base finish change between A and B?",
+    "action": "compare",
+    "expected": "No, matte black in both.",
+    "evidence": [
+      "FT17-base-A-02",
+      "FT17-base-B-02"
+    ]
+  },
+  {
+    "question": "Compare current sport and base gaps.",
+    "action": "compare",
+    "expected": "Sport 5.0 mm, base 4.0 mm.",
+    "evidence": [
+      "FT17-sport-B-01",
+      "FT17-base-B-01"
+    ]
+  },
+  {
+    "question": "What is the current nominal gap?",
+    "action": "clarify",
+    "expected": "Ask which variant.",
+    "evidence": [
+      "FT17-base-B-01",
+      "FT17-sport-B-01"
+    ]
+  },
+  {
+    "question": "Which polymer grade is required for base revision B?",
+    "action": "abstain",
+    "expected": "Not specified.",
+    "evidence": []
+  },
+  {
+    "question": "What finish is specified for sport revision B?",
+    "action": "answer",
+    "expected": "Satin grey.",
+    "evidence": [
+      "FT17-sport-B-02"
+    ]
+  }
+]

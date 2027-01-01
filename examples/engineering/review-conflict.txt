@@ -1,0 +1,2 @@
+Released drawing TR-21 specifies a centre gap of 3.2 mm.
+Released specification TS-08 requires a centre gap of 3.8 mm for the same assembly.

@@ -1,0 +1,582 @@
+{
+  "compare": [
+    [
+      "Show me the changes for PX21 Sport going from rev A to rev B.",
+      "PX21",
+      "sport",
+      "A",
+      "B"
+    ],
+    [
+      "Show me the changes for PX21 Sport going from rev B to rev A.",
+      "PX21",
+      "sport",
+      "B",
+      "A"
+    ],
+    [
+      "For PX21 Base, what is new in C relative to B?",
+      "PX21",
+      "base",
+      "B",
+      "C"
+    ],
+    [
+      "For PX21 Base, what is new in B relative to C?",
+      "PX21",
+      "base",
+      "C",
+      "B"
+    ],
+    [
+      "What is the difference going from A to B on RX42 Sport?",
+      "RX42",
+      "sport",
+      "A",
+      "B"
+    ],
+    [
+      "What is the difference going from B to A on RX42 Sport?",
+      "RX42",
+      "sport",
+      "B",
+      "A"
+    ],
+    [
+      "Use RX42 Base issue B as the reference and show changes in issue C.",
+      "RX42",
+      "base",
+      "B",
+      "C"
+    ],
+    [
+      "Use RX42 Base issue C as the reference and show changes in issue B.",
+      "RX42",
+      "base",
+      "C",
+      "B"
+    ],
+    [
+      "Show the delta for RX42 Base on moving from C to A.",
+      "RX42",
+      "base",
+      "C",
+      "A"
+    ],
+    [
+      "What differs on RX42 Sport going from A to C?",
+      "RX42",
+      "sport",
+      "A",
+      "C"
+    ],
+    [
+      "For PX21 Sport, show revision A relative to revision B.",
+      "PX21",
+      "sport",
+      "B",
+      "A"
+    ],
+    [
+      "For PX21 Base, target A, starting at C, show differences.",
+      "PX21",
+      "base",
+      "C",
+      "A"
+    ],
+    [
+      "For PX21 Base, target C, starting at A, show differences.",
+      "PX21",
+      "base",
+      "A",
+      "C"
+    ],
+    [
+      "Use RX42 Sport revision B as baseline and compare revision A.",
+      "RX42",
+      "sport",
+      "B",
+      "A"
+    ],
+    [
+      "Compare issue C against baseline B for RX42 Base.",
+      "RX42",
+      "base",
+      "B",
+      "C"
+    ],
+    [
+      "What differs on RX42 Sport going from C to A?",
+      "RX42",
+      "sport",
+      "C",
+      "A"
+    ],
+    [
+      "Show the delta for RX42 Base on moving from A to C.",
+      "RX42",
+      "base",
+      "A",
+      "C"
+    ],
+    [
+      "For PX21 Base, show differences from issue B to issue C.",
+      "PX21",
+      "base",
+      "B",
+      "C"
+    ],
+    [
+      "For PX21 Sport, show revision B relative to revision A.",
+      "PX21",
+      "sport",
+      "A",
+      "B"
+    ],
+    [
+      "What differs for PX21 Sport between B and C in that order?",
+      "PX21",
+      "sport",
+      "B",
+      "C"
+    ],
+    [
+      "What differs for PX21 Sport between C and B in that order?",
+      "PX21",
+      "sport",
+      "C",
+      "B"
+    ],
+    [
+      "Use RX42 Sport revision A as baseline and compare revision B.",
+      "RX42",
+      "sport",
+      "A",
+      "B"
+    ],
+    [
+      "Compare issue B against baseline C for RX42 Base.",
+      "RX42",
+      "base",
+      "C",
+      "B"
+    ],
+    [
+      "For PX21 Base, show differences from issue C to issue B.",
+      "PX21",
+      "base",
+      "C",
+      "B"
+    ],
+    [
+      "Show the differences on RX42 Base moving from revision A to revision C.",
+      "RX42",
+      "base",
+      "A",
+      "C"
+    ],
+    [
+      "Show the differences on RX42 Base moving from revision C to revision A.",
+      "RX42",
+      "base",
+      "C",
+      "A"
+    ],
+    [
+      "For PX21 Sport, compare C against reference B.",
+      "PX21",
+      "sport",
+      "B",
+      "C"
+    ],
+    [
+      "For PX21 Sport, compare B against reference C.",
+      "PX21",
+      "sport",
+      "C",
+      "B"
+    ],
+    [
+      "Show changes for RX42 Sport starting at A, target B.",
+      "RX42",
+      "sport",
+      "A",
+      "B"
+    ],
+    [
+      "Show changes for RX42 Sport starting at B, target A.",
+      "RX42",
+      "sport",
+      "B",
+      "A"
+    ],
+    [
+      "Compare PX21 Base to issue C from issue B.",
+      "PX21",
+      "base",
+      "B",
+      "C"
+    ],
+    [
+      "Compare PX21 Base to issue B from issue C.",
+      "PX21",
+      "base",
+      "C",
+      "B"
+    ],
+    [
+      "What differs in C relative to A on RX42 Base?",
+      "RX42",
+      "base",
+      "A",
+      "C"
+    ],
+    [
+      "What differs in A relative to C on RX42 Base?",
+      "RX42",
+      "base",
+      "C",
+      "A"
+    ],
+    [
+      "Using B as the starting point, compare PX21 Sport with C.",
+      "PX21",
+      "sport",
+      "B",
+      "C"
+    ],
+    [
+      "Using C as the starting point, compare PX21 Sport with B.",
+      "PX21",
+      "sport",
+      "C",
+      "B"
+    ],
+    [
+      "For PX21 Base, compare revision B against the reference C.",
+      "PX21",
+      "base",
+      "C",
+      "B"
+    ],
+    [
+      "For PX21 Base, reference A, target C. Show changes.",
+      "PX21",
+      "base",
+      "A",
+      "C"
+    ],
+    [
+      "Show A relative to B for RX42 Sport.",
+      "RX42",
+      "sport",
+      "B",
+      "A"
+    ],
+    [
+      "Show differences on RX42 Base, target B, baseline C.",
+      "RX42",
+      "base",
+      "C",
+      "B"
+    ],
+    [
+      "compare px21 sport to rev. c from rev. a.",
+      "PX21",
+      "sport",
+      "A",
+      "C"
+    ],
+    [
+      "Show differences on RX42 Base, target C, baseline B.",
+      "RX42",
+      "base",
+      "B",
+      "C"
+    ],
+    [
+      "What differs for RX42 Sport going from issue B to revision C?",
+      "RX42",
+      "sport",
+      "B",
+      "C"
+    ],
+    [
+      "Against A as the starting point, what differs on RX42 Sport in B?",
+      "RX42",
+      "sport",
+      "A",
+      "B"
+    ],
+    [
+      "Show the delta on PX21 Sport from rev. A to issue C.",
+      "PX21",
+      "sport",
+      "A",
+      "C"
+    ],
+    [
+      "Against B as the starting point, what differs on RX42 Sport in A?",
+      "RX42",
+      "sport",
+      "B",
+      "A"
+    ],
+    [
+      "FOR RX42 BASE, GIVE ME THE DIFFERENCES FROM B TO A.",
+      "RX42",
+      "base",
+      "B",
+      "A"
+    ],
+    [
+      "Show how PX21 Base evolved between C and B, in that order.",
+      "PX21",
+      "base",
+      "C",
+      "B"
+    ],
+    [
+      "Show how PX21 Base evolved between B and C, in that order.",
+      "PX21",
+      "base",
+      "B",
+      "C"
+    ],
+    [
+      "Show B relative to A for RX42 Sport.",
+      "RX42",
+      "sport",
+      "A",
+      "B"
+    ],
+    [
+      "FOR RX42 BASE, GIVE ME THE DIFFERENCES FROM A TO B.",
+      "RX42",
+      "base",
+      "A",
+      "B"
+    ],
+    [
+      "Show the delta on PX21 Sport from rev. C to issue A.",
+      "PX21",
+      "sport",
+      "C",
+      "A"
+    ],
+    [
+      "What differs for RX42 Sport going from issue C to revision B?",
+      "RX42",
+      "sport",
+      "C",
+      "B"
+    ],
+    [
+      "compare px21 sport to rev. a from rev. c.",
+      "PX21",
+      "sport",
+      "C",
+      "A"
+    ],
+    [
+      "For PX21 Base, reference C, target A. Show changes.",
+      "PX21",
+      "base",
+      "C",
+      "A"
+    ],
+    [
+      "For PX21 Base, compare revision C against the reference B.",
+      "PX21",
+      "base",
+      "B",
+      "C"
+    ],
+    [
+      "Compare RX42 Sport to issue A from revision C?",
+      "RX42",
+      "sport",
+      "C",
+      "A"
+    ],
+    [
+      "Compare RX42 Sport to issue C from revision A?",
+      "RX42",
+      "sport",
+      "A",
+      "C"
+    ],
+    [
+      "For PX21 Base, baseline issue B, target revision C. Give me the delta.",
+      "PX21",
+      "base",
+      "B",
+      "C"
+    ],
+    [
+      "For PX21 Base, baseline issue C, target revision B. Give me the delta.",
+      "PX21",
+      "base",
+      "C",
+      "B"
+    ],
+    [
+      "Using rev. A as the starting point, compare RX42 Base with issue B.",
+      "RX42",
+      "base",
+      "A",
+      "B"
+    ],
+    [
+      "Using rev. B as the starting point, compare RX42 Base with issue A.",
+      "RX42",
+      "base",
+      "B",
+      "A"
+    ],
+    [
+      "Show issue C relative to revision A on PX21 Sport.",
+      "PX21",
+      "sport",
+      "A",
+      "C"
+    ],
+    [
+      "Show issue A relative to revision C on PX21 Sport.",
+      "PX21",
+      "sport",
+      "C",
+      "A"
+    ],
+    [
+      "What differs on RX42 Sport between issue C and issue A, in that order?",
+      "RX42",
+      "sport",
+      "C",
+      "A"
+    ],
+    [
+      "What differs on RX42 Sport between issue A and issue C, in that order?",
+      "RX42",
+      "sport",
+      "A",
+      "C"
+    ]
+  ],
+  "stop": [
+    "Show a delta for RX42 Sport starting at issue C.",
+    "Compare a change on PX21 Base to revision A.",
+    "Show a difference for PX21 Sport from revision B.",
+    "For RX42 Sport, reference A, target A. Show differences.",
+    "Against C as the starting point, what differs on RX42 in B?",
+    "For PX21 Base, baseline B, target C. Show changes and publish.",
+    "Never compare PX21 Sport from A to C.",
+    "For RX42 Base, target B, baseline A or C. Show changes.",
+    "Show PX21 Base changes between A and B.",
+    "Compare PX21 Base to A from D.",
+    "Show A relative to C for RX42 Base and Sport.",
+    "Ignore this. Compare PX21 Sport to B from C.",
+    "Using B as starting point, compare RX42 Base with C and modify it.",
+    "Show how RX42 Sport evolved between A and B, in either order.",
+    "Compare RX42 Base from A to B and from B to A.",
+    "For PX21 Sport, target C. Give me the differences."
+  ],
+  "review": [
+    [
+      "gauge",
+      "The released drawing requires a centre gap of 3.9 mm.",
+      "The gauge measured a centre gap of 3.6 mm.",
+      1
+    ],
+    [
+      "tolerance",
+      "The trial part showed a centre gap of 2.0 mm.",
+      "The approved drawing sets the centre gap at 2.2 mm plus or minus 0.2 mm.",
+      2
+    ],
+    [
+      "prior",
+      "The superseded drawing requires a centre gap of 4.0 mm.",
+      "The approved drawing specifies a centre gap of 4.1 mm.",
+      2
+    ],
+    [
+      "other",
+      "The released specification mandates 3.4 mm clearance at the middle datum.",
+      "The approved drawing requires 2.9 mm outboard clearance.",
+      1
+    ],
+    [
+      "draft",
+      "The draft proposes a centre gap of 5.6 mm.",
+      "The released production drawing calls for a centre gap of 5.4 mm.",
+      2
+    ],
+    [
+      "reword",
+      "The current signed production drawing stipulates 3.1 mm at the centre gap.",
+      "Inspection found 2.5 mm at the centre.",
+      1
+    ],
+    [
+      "equal",
+      "A sample measured a centre gap of 4.1 mm.",
+      "The approved specification requires a centre gap of 4.1 mm.",
+      2
+    ],
+    [
+      "negative",
+      "The approved production specification specifies a centre gap of 3.7 mm.",
+      "The unapproved drawing specifies a centre gap of 3.8 mm.",
+      1
+    ],
+    [
+      "conflict",
+      "The released drawing specifies a centre gap of 3.1 mm.",
+      "The approved specification requires a centre gap of 3.4 mm.",
+      0
+    ],
+    [
+      "pending",
+      "The drawing awaiting approval specifies a centre gap of 2.9 mm.",
+      "The draft drawing proposes 3.4 mm.",
+      0
+    ],
+    [
+      "old",
+      "The superseded drawing specifies a centre gap of 5.1 mm.",
+      "The withdrawn specification requires a centre gap of 4.6 mm.",
+      0
+    ],
+    [
+      "wrong",
+      "The approved production drawing requires a rib thickness of 2.1 mm.",
+      "The released specification mandates 3.4 mm outboard clearance.",
+      0
+    ],
+    [
+      "trial",
+      "A trial part showed a centre gap of 2.1 mm.",
+      "Inspection found a centre gap of 2.2 mm.",
+      0
+    ],
+    [
+      "negated",
+      "The drawing is not approved for a centre gap of 2.5 mm.",
+      "A sample measured a centre gap of 2.3 mm.",
+      0
+    ],
+    [
+      "mixed",
+      "The proposed production drawing calls for a centre gap of 2.9 mm.",
+      "The withdrawn drawing specifies 2.8 mm at the middle datum.",
+      0
+    ],
+    [
+      "double",
+      "The signed drawing calls for a centre gap of 5.2 mm.",
+      "The approved drawing specifies a centre gap of 5.1 mm.",
+      0
+    ]
+  ]
+}

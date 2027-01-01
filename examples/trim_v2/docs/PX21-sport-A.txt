@@ -1,0 +1,9 @@
+PX21 | sport | A | historical
+# Fictional exterior trim. For retrieval evaluation only.
+[PX21-sport-A-01] At the centre datum, nominal trim-to-fascia clearance is 4.0 mm ± 0.4 mm.
+[PX21-sport-A-02] At the outboard end, nominal trim-to-fascia clearance is 2.0 mm ± 0.3 mm.
+[PX21-sport-A-03] Visible face texture: smooth. Colour: black.
+[PX21-sport-A-04] Moulding substrate shall use polymer grade PX-12.
+[PX21-sport-A-05] Backside reinforcement ribs have nominal wall thickness 1.8 mm.
+[PX21-sport-A-06] The assembly uses 6 retaining clips.
+[PX21-sport-A-07] Visible surface gloss target is 18 GU at 60 degrees.

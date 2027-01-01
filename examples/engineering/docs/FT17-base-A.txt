@@ -1,0 +1,4 @@
+FT17 | base | A | historical
+# Fictional exterior trim specification for training only.
+[FT17-base-A-01] At the centre datum the nominal trim-to-fascia gap shall be 3.0 mm with a tolerance of +/- 0.5 mm.
+[FT17-base-A-02] The visible finish shall be matte black.
