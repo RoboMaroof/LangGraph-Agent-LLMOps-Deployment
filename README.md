@@ -5,7 +5,11 @@ conflicting notes for human review. This local LangGraph application uses
 fictional specifications and runs on one Linux workstation with FastAPI,
 Streamlit and an embedded Qdrant index.
 
-[Run locally](deploy/ft17/README.md) · [Three-minute demo](deploy/ft17/WALKTHROUGH.md) · [Architecture](docs/ft17-assistant-architecture.md) · [Benchmarks](docs/benchmarks/ft17-performance.md) · [Limitations](docs/ft17-limitations.md)
+[Run locally](deploy/ft17/README.md) · [Walkthrough script](deploy/ft17/WALKTHROUGH.md) · [Architecture](docs/ft17-assistant-architecture.md) · [Benchmarks](docs/benchmarks/ft17-performance.md) · [Limitations](docs/ft17-limitations.md)
+
+**[Watch the 59-second demo](docs/media/FT17-Portfolio.mp4)** · See how reversing
+the revision order changes the sign of a measurement and why the assistant
+withholds a suggestion when Qwen changes its selection.
 
 ## Why revision order matters
 
